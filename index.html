@@ -195,7 +195,7 @@
                     <div id="portal-sum-patients" class="text-xl font-black text-sky-300 mono mt-0.5">0</div>
                 </div>
                 <div class="p-3 rounded-2xl bg-white/10 backdrop-blur border border-white/15">
-                    <div class="text-[10px] text-sky-200 font-bold">الحالات الحرجة</div>
+                    <div class="text-[10px] text-sky-200 font-bold">الطوارئ والانتظار</div>
                     <div id="portal-sum-critical" class="text-xl font-black text-rose-300 mono mt-0.5">0</div>
                 </div>
                 <div class="p-3 rounded-2xl bg-white/10 backdrop-blur border border-white/15">
@@ -295,8 +295,8 @@
                             <th class="p-2.5">الدولة / النطاق</th>
                             <th class="p-2.5">الحالة</th>
                             <th class="p-2.5">المباني المشيّدة</th>
-                            <th class="p-2.5">الأسرة (المرضى / السعة)</th>
-                            <th class="p-2.5">الكادر</th>
+                            <th class="p-2.5">التنويم / السعة</th>
+                            <th class="p-2.5">الطوارئ / الانتظار</th>
                             <th class="p-2.5">صافي الدورة</th>
                             <th class="p-2.5">الميزانية</th>
                             <th class="p-2.5 rounded-l-xl">إجراء</th>
@@ -372,25 +372,25 @@
                     <div class="text-[10px] text-slate-500 font-bold">المباني المشيّدة</div>
                     <div id="ckpi-buildings" class="text-lg font-black text-[#0f294a] dark:text-white mono">3/10</div>
                 </div>
-                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-emerald-500">
-                    <div class="text-[10px] text-slate-500 font-bold">السعة السريرية</div>
-                    <div id="ckpi-beds" class="text-lg font-black text-emerald-600 mono">180</div>
-                </div>
                 <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-sky-500">
-                    <div class="text-[10px] text-slate-500 font-bold">المرضى الحاليون</div>
+                    <div class="text-[10px] text-slate-500 font-bold">إجمالي المرضى</div>
                     <div id="ckpi-patients" class="text-lg font-black text-sky-600 mono">0</div>
                 </div>
-                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-rose-500">
-                    <div class="text-[10px] text-slate-500 font-bold">حالات حرجة</div>
-                    <div id="ckpi-critical" class="text-lg font-black text-rose-600 mono">0</div>
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-rose-600">
+                    <div class="text-[10px] text-slate-500 font-bold">الطوارئ (الأسرة / الكلي)</div>
+                    <div id="ckpi-emergency" class="text-base font-black text-rose-600 mono mt-0.5">0/0</div>
                 </div>
-                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-indigo-500">
-                    <div class="text-[10px] text-slate-500 font-bold">الكادر المناوب</div>
-                    <div id="ckpi-staff" class="text-lg font-black text-indigo-600 mono">0</div>
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-amber-600">
+                    <div class="text-[10px] text-slate-500 font-bold">طابور انتظار الطوارئ</div>
+                    <div id="ckpi-waiting" class="text-lg font-black text-amber-600 mono">0</div>
                 </div>
-                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-amber-500">
-                    <div class="text-[10px] text-slate-500 font-bold">اعتماد JCI</div>
-                    <div id="ckpi-jci" class="text-lg font-black text-amber-600 mono">95%</div>
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-indigo-600">
+                    <div class="text-[10px] text-slate-500 font-bold">المنومون / أسرة التنويم</div>
+                    <div id="ckpi-admitted" class="text-base font-black text-indigo-600 mono mt-0.5">0/0</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-orange-500">
+                    <div class="text-[10px] text-slate-500 font-bold">انتظار للتنويم</div>
+                    <div id="ckpi-boarding" class="text-lg font-black text-orange-600 mono">0</div>
                 </div>
                 <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-teal-500">
                     <div class="text-[10px] text-slate-500 font-bold">صافي الدورة / 10ث</div>
@@ -399,6 +399,39 @@
                 <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-purple-500">
                     <div class="text-[10px] text-slate-500 font-bold">ميزانية المدينة</div>
                     <div id="ckpi-budget" class="text-sm font-black text-purple-600 mono mt-0.5">$4.80M</div>
+                </div>
+            </div>
+
+            <!-- شريط المراقبة التلقائية للتدفق السريري والتكدس والانتظار للتنويم -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-3 font-extrabold">
+                        <span class="text-rose-600 dark:text-rose-400">🚑 الطوارئ (على الأسرة + انتظار): <strong id="flow-ed-summary" class="mono">0 / 0 سرير</strong></span>
+                        <span class="text-amber-600 dark:text-amber-400">⏳ طابور انتظار الطوارئ: <strong id="flow-ed-waiting" class="mono">0</strong></span>
+                        <span class="text-indigo-600 dark:text-indigo-400">🏨 المنومون بالأقسام الداخلية: <strong id="flow-ward-summary" class="mono">0 / 0 سرير</strong></span>
+                        <span class="text-orange-600 dark:text-orange-400">🛏️ انتظار للتنويم: <strong id="flow-boarding-count" class="mono">0</strong></span>
+                    </div>
+                    <span class="text-[11px] text-slate-500 font-bold">🔄 محاكاة تلقائية مفتوحة تحاكي تكدس الطوارئ وسعة التنويم</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
+                    <div class="space-y-1">
+                        <div class="flex justify-between font-bold text-slate-600 dark:text-slate-300">
+                            <span>ضغط الطوارئ وتكدس الانتظار (ER Demand vs Beds)</span>
+                            <span id="flow-ed-pct" class="mono text-rose-600 font-black">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                            <div id="flow-ed-bar" class="h-full bg-rose-600 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between font-bold text-slate-600 dark:text-slate-300">
+                            <span>إشغال أسرة التنويم الداخلية (Inpatient Ward Beds)</span>
+                            <span id="flow-ward-pct" class="mono text-indigo-600 font-black">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                            <div id="flow-ward-bar" class="h-full bg-indigo-600 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -417,8 +450,8 @@
                             <button type="button" onclick="spawnClinicalCaseForActiveCity(true)" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow">
                                 🚑 استقبال حالة طارئة (Rosen's/Tintinalli's)
                             </button>
-                            <button type="button" onclick="spawnPatientSurgeWave(5)" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold shadow">
-                                🚨 موجة ذروة (+5 حالات)
+                            <button type="button" onclick="spawnPatientSurgeWave(8)" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold shadow">
+                                🚨 موجة ذروة طوارئ (+8 حالات)
                             </button>
                             <button type="button" onclick="setCityMood('day')" class="px-2 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 text-xs font-bold">☀️ نهار</button>
                             <button type="button" onclick="setCityMood('sunset')" class="px-2 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold">🌅 غروب</button>
@@ -498,18 +531,18 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 class="text-base font-black text-[#0f294a] dark:text-white">🩺 سجل الحالات السريرية الافتراضية (Rosen's 10th Ed. &amp; Tintinalli's 9th Ed.)</h3>
-                            <p class="text-xs text-slate-500">جميع الحالات افتراضية لأغراض المحاكاة التدريبية المبنية على مراجع طب الطوارئ المعتمدة</p>
+                            <p class="text-xs text-slate-500">محاكاة تلقائية مفتوحة العدد: مرضى الطوارئ والانتظار يتجاوزون أسرة الطوارئ وقت الذروة، وعدد المنومين يطابق الأسرة المتاحة مع قائمة انتظار للتنويم تلقائياً</p>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <button type="button" onclick="spawnClinicalCaseForActiveCity(true)" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow">
-                                ➕ توليد حالة طوارئ جديدة
-                            </button>
-                            <button type="button" onclick="spawnPatientSurgeWave(5)" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold shadow">
-                                🚨 موجة ذروة (+5 حالات)
-                            </button>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="setPatientStageFilter('all')" data-pstage-btn="all" class="px-2.5 py-1.5 rounded-xl bg-[#0f294a] text-white text-xs font-extrabold">الكل</button>
+                            <button type="button" onclick="setPatientStageFilter('emergency_all')" data-pstage-btn="emergency_all" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-extrabold">🚑 الطوارئ والانتظار</button>
+                            <button type="button" onclick="setPatientStageFilter('boarding')" data-pstage-btn="boarding" class="px-2.5 py-1.5 rounded-xl bg-orange-500/15 text-orange-700 dark:text-orange-300 text-xs font-extrabold">🛏️ انتظار للتنويم</button>
+                            <button type="button" onclick="setPatientStageFilter('admitted')" data-pstage-btn="admitted" class="px-2.5 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold">🏨 المنومون</button>
+                            <button type="button" onclick="toggleShowAllPatientsRender()" id="btn-toggle-all-patients" class="px-2.5 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-extrabold">📋 عرض الكل</button>
+                            <button type="button" onclick="spawnClinicalCaseForActiveCity(true)" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow">➕ حالة جديدة</button>
                         </div>
                     </div>
-                    <div id="city-patients-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                    <div id="city-patients-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[760px] overflow-y-auto custom-scroll pr-1"></div>
                 </div>
             </div>
 
@@ -897,6 +930,7 @@
         let activeCityId = 'makkah';
         let activeCityTab = 'overview3d';
         let portalRegionFilter = 'all';
+        let patientStageFilter = 'all';
         let sandboxUnlocked = false;
         let simRunning = true;
         let simClockSec = 8 * 3600;
@@ -904,6 +938,7 @@
         let currentLang = 'ar';
         let selectedEmrPatientId = null;
         let toastTimeoutId = null;
+        let showAllPatientsInGrid = false;
         let supremeLog = [
             "تم تفعيل منظومة ريان للمدن الطبية العالمية بنجاح — نقطة الانطلاق: مكة المكرمة.",
             "بروتوكولات الطوارئ مرتبطة بمرجعي Rosen's Emergency Medicine (10th Ed.) و Tintinalli's (9th Ed.)."
@@ -986,7 +1021,10 @@
 
             worldCities.forEach(c => {
                 if (c.unlocked) {
-                    for (let i = 0; i < 4; i++) spawnClinicalCaseForCity(c.id, false);
+                    // توليد موجة افتتاحية واقعية تجعل الطوارئ والتنويم في حالة نشاط واقعي منذ اللحظة الأولى
+                    for (let i = 0; i < 24; i++) {
+                        spawnClinicalCaseForCity(c.id, false);
+                    }
                 }
             });
             saveWorldState();
@@ -1009,10 +1047,19 @@
             return '$' + Math.round(val).toLocaleString('en-US');
         }
 
+        // طاقة أسرة الطوارئ: واقعية وأقل من ذروة الوافدين لتعكس تكدس الطوارئ والانتظار
         function getEmergencyBedCapacity(city) {
             const erBld = city.buildings.find(b => b.code === 'BLD-02');
-            const erBeds = erBld && erBld.level > 0 ? erBld.beds * erBld.level : 10;
-            return Math.max(8, Math.min(erBeds, 36));
+            const erBeds = erBld && erBld.level > 0 ? Math.round(erBld.beds * (0.22 + erBld.level * 0.08)) : 8;
+            return Math.max(8, Math.min(erBeds, 32));
+        }
+
+        // سعة أسرة التنويم الداخلية المتاحة في المدينة بناءً على المباني المشيدة ومستواها
+        function getInpatientWardCapacity(city) {
+            const built = city.buildings.filter(b => b.level > 0 && b.code !== 'BLD-02');
+            const totalWardBeds = built.reduce((acc, b) => acc + b.beds * b.level, 0);
+            if (totalWardBeds <= 0) return 0;
+            return Math.max(12, Math.floor(totalWardBeds * 0.72));
         }
 
         function getCityMetrics(city) {
@@ -1020,20 +1067,24 @@
             const built = city.buildings.filter(b => b.level > 0);
             const totalBeds = built.reduce((acc, b) => acc + b.beds * b.level, 0);
             const edBeds = getEmergencyBedCapacity(city);
+            const wardCap = getInpatientWardCapacity(city);
+
             const clinicCount = city.patients.filter(p => p.stage === 'clinic').length;
-            const erCount = city.patients.filter(p => p.stage === 'er').length;
+            const erOnBedCount = city.patients.filter(p => p.stage === 'er').length;
             const boardingCount = city.patients.filter(p => p.stage === 'boarding').length;
             const waitingCount = city.patients.filter(p => p.stage === 'waiting').length;
             const admittedCount = city.patients.filter(p => p.stage === 'admitted').length;
 
-            const activeEdLoad = erCount + boardingCount;
-            const totalEdPressure = activeEdLoad + waitingCount;
-            const edOccupancyRatio = Number((totalEdPressure / Math.max(1, edBeds)).toFixed(2));
+            // إجمالي مرضى الطوارئ (المتواجدون على أسرة الطوارئ + بانتظار التنويم داخل الطوارئ + طابور انتظار الطوارئ)
+            const activeEdOnBeds = erOnBedCount + boardingCount;
+            const totalEmergencyPatients = activeEdOnBeds + waitingCount;
+            const edOccupancyRatio = Number((totalEmergencyPatients / Math.max(1, edBeds)).toFixed(2));
+            const wardOccupancyRatio = wardCap > 0 ? Number((admittedCount / wardCap).toFixed(2)) : 0;
 
             let crisisLevel = 'NORMAL';
             if (edOccupancyRatio > 1.15 || waitingCount >= 4 || boardingCount >= 4) {
                 crisisLevel = 'CRISIS_SURGE';
-            } else if (edOccupancyRatio >= 0.85 || waitingCount > 0 || boardingCount > 0) {
+            } else if (edOccupancyRatio >= 0.85 || waitingCount > 0 || boardingCount > 0 || wardOccupancyRatio >= 0.9) {
                 crisisLevel = 'HIGH_LOAD';
             }
             city.crisisLevel = crisisLevel;
@@ -1052,12 +1103,16 @@
                 builtCount: built.length,
                 totalBeds,
                 edBeds,
+                wardCap,
                 clinicCount,
-                erCount,
+                erOnBedCount,
+                activeEdOnBeds,
                 boardingCount,
                 waitingCount,
                 admittedCount,
+                totalEmergencyPatients,
                 edOccupancyRatio,
+                wardOccupancyRatio,
                 crisisLevel,
                 grossIncome,
                 totalExpense,
@@ -1073,12 +1128,32 @@
                 buildings += m.builtCount;
                 beds += m.totalBeds;
                 patients += c.patients.length;
-                critical += c.patients.filter(p => p.acuity.includes('ESI-1') || p.stage === 'boarding' || p.stage === 'waiting').length;
+                critical += m.totalEmergencyPatients;
                 staff += c.staff.length;
                 net += m.netCycle;
                 budget += c.budget;
             });
             return { unlockedCount: activeCities.length, buildings, beds, patients, critical, staff, net, budget };
+        }
+
+        function toggleShowAllPatientsRender() {
+            showAllPatientsInGrid = !showAllPatientsInGrid;
+            const btn = document.getElementById('btn-toggle-all-patients');
+            if (btn) {
+                btn.textContent = showAllPatientsInGrid ? '⚡ عرض أحدث 120 حالة' : '📋 عرض الكل';
+            }
+            renderCityPatientsTab();
+        }
+
+        function setPatientStageFilter(filter) {
+            patientStageFilter = filter;
+            document.querySelectorAll('[data-pstage-btn]').forEach(btn => {
+                const isActive = btn.getAttribute('data-pstage-btn') === filter;
+                btn.className = isActive
+                    ? 'px-2.5 py-1.5 rounded-xl bg-[#0f294a] text-white text-xs font-extrabold'
+                    : 'px-2.5 py-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-extrabold';
+            });
+            renderCityPatientsTab();
         }
 
         // =====================================================================
@@ -1121,6 +1196,7 @@
                 document.getElementById('c3d-interior-hud').classList.add('hidden');
             }
             document.getElementById('c3d-building-card').classList.add('hidden');
+            routeAndUpdateCityFlows(city);
             updateCityHeaderAndSidebar();
             navigateCityTab('overview3d');
             setTimeout(() => {
@@ -1151,7 +1227,7 @@
                 remaining -= take;
             });
             city.unlocked = true;
-            for (let i = 0; i < 4; i++) spawnClinicalCaseForCity(city.id, false);
+            for (let i = 0; i < 20; i++) spawnClinicalCaseForCity(city.id, false);
             supremeLog.unshift(`🌍 تم فتح وتدشين ${city.name} (${city.country}) وربطها بالمنظومة العالمية!`);
             showSystemToast(`🌍 تم فتح ${city.name} بنجاح!`);
             saveWorldState();
@@ -1165,13 +1241,16 @@
             btn.textContent = sandboxUnlocked ? '🔓 الاستكشاف الحر: مفعّل' : '🔓 الاستكشاف الحر: مغلق';
             if (sandboxUnlocked) {
                 worldCities.forEach(c => {
-                    if (c.patients.length === 0) spawnClinicalCaseForCity(c.id, false);
+                    if (c.patients.length === 0) {
+                        for (let i = 0; i < 18; i++) spawnClinicalCaseForCity(c.id, false);
+                    }
                 });
             }
             saveWorldState();
             updateGlobalHeader();
             if (!document.getElementById('view-app-portal').classList.contains('hidden')) renderPortalView();
             if (!document.getElementById('view-national-command').classList.contains('hidden')) renderSupremeCommandView();
+            if (!document.getElementById('city-workspace-shell').classList.contains('hidden')) updateCityHeaderAndSidebar();
         }
 
         function setPortalRegionFilter(reg) {
@@ -1223,8 +1302,8 @@
                         </div>
                         <div class="grid grid-cols-3 gap-1.5 text-center text-[11px] bg-slate-50 dark:bg-slate-950 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800">
                             <div><div class="text-[9px] text-slate-400">المباني</div><div class="mono font-black">${m.builtCount}/${c.buildings.length}</div></div>
-                            <div><div class="text-[9px] text-slate-400">الأسرة</div><div class="mono font-black text-emerald-600">${m.totalBeds}</div></div>
-                            <div><div class="text-[9px] text-slate-400">الميزانية</div><div class="mono font-black text-amber-600">$${(c.budget / 1000000).toFixed(1)}M</div></div>
+                            <div><div class="text-[9px] text-slate-400">التنويم</div><div class="mono font-black text-indigo-600">${m.admittedCount}/${m.wardCap}</div></div>
+                            <div><div class="text-[9px] text-slate-400">الطوارئ</div><div class="mono font-black text-rose-600">${m.totalEmergencyPatients} (⏳${m.waitingCount})</div></div>
                         </div>
                         <button type="button" class="w-full py-2.5 rounded-2xl ${isOpen ? 'bg-[#0f294a] hover:bg-sky-900 text-white' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'} text-xs font-black shadow">
                             ${isOpen ? '🏙️ دخول المدينة الطبية 3D والتطوير' : `🔓 تأسيس وفتح ${c.short} (${formatUSD(c.unlockCost)})`}
@@ -1294,8 +1373,8 @@
                         <td class="p-2.5">${c.country} (${c.region})</td>
                         <td class="p-2.5">${isOpen ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-bold">نشطة</span>' : '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 font-bold">مغلقة</span>'}</td>
                         <td class="p-2.5 mono font-bold">${m.builtCount}/${c.buildings.length}</td>
-                        <td class="p-2.5 mono">${c.patients.length} / ${m.totalBeds}</td>
-                        <td class="p-2.5 mono">${c.staff.length}</td>
+                        <td class="p-2.5 mono">${m.admittedCount}/${m.wardCap} (انتظار ${m.boardingCount})</td>
+                        <td class="p-2.5 mono text-rose-600">${m.totalEmergencyPatients} (انتظار ${m.waitingCount})</td>
                         <td class="p-2.5 mono font-bold ${m.netCycle >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${m.netCycle >= 0 ? '+' : ''}${formatUSD(m.netCycle)}</td>
                         <td class="p-2.5 mono font-black text-amber-600">${formatUSD(c.budget)}</td>
                         <td class="p-2.5"><button type="button" onclick="openCityWorkspace('${c.id}')" class="px-2.5 py-1 rounded-lg bg-[#0f294a] text-white font-bold">${isOpen ? 'دخول' : 'فتح'}</button></td>
@@ -1408,7 +1487,7 @@
             });
 
             worldCities.push(newCity);
-            for (let i = 0; i < 3; i++) spawnClinicalCaseForCity(newId, false);
+            for (let i = 0; i < 20; i++) spawnClinicalCaseForCity(newId, false);
             supremeLog.unshift(`🌍 توسع عالمي جديد: تأسيس وافتتاح ${name} (${country})!`);
             document.getElementById('infinite-city-modal').classList.add('hidden');
             document.getElementById('inf-city-name').value = '';
@@ -1419,7 +1498,7 @@
         }
 
         // =====================================================================
-        // 6. إدارة المدينة النشطة، مسار العيادات → الطوارئ → التنويم، والتكدس
+        // 6. إدارة المدينة النشطة، مسار العيادات → الطوارئ → الانتظار للتنويم → التنويم
         // =====================================================================
         function navigateCityTab(tab) {
             activeCityTab = tab;
@@ -1466,13 +1545,33 @@
             document.getElementById('sb-staff-pill').textContent = city.staff.length;
 
             document.getElementById('ckpi-buildings').textContent = `${m.builtCount}/${city.buildings.length}`;
-            document.getElementById('ckpi-beds').textContent = m.totalBeds;
             document.getElementById('ckpi-patients').textContent = city.patients.length;
-            document.getElementById('ckpi-critical').textContent = city.patients.filter(p => p.acuity.includes('ESI-1') || p.stage === 'boarding' || p.stage === 'waiting').length;
-            document.getElementById('ckpi-staff').textContent = city.staff.length;
-            document.getElementById('ckpi-jci').textContent = `${city.jci}%`;
+            document.getElementById('ckpi-emergency').textContent = `${m.activeEdOnBeds}/${m.edBeds} (${m.totalEmergencyPatients})`;
+            document.getElementById('ckpi-waiting').textContent = m.waitingCount;
+            document.getElementById('ckpi-admitted').textContent = `${m.admittedCount}/${m.wardCap}`;
+            document.getElementById('ckpi-boarding').textContent = m.boardingCount;
             document.getElementById('ckpi-net').textContent = `${m.netCycle >= 0 ? '+' : ''}${formatUSD(m.netCycle)}`;
             document.getElementById('ckpi-budget').textContent = '$' + (city.budget / 1000000).toFixed(2) + 'M';
+
+            const flowEdSumEl = document.getElementById('flow-ed-summary');
+            const flowEdWaitEl = document.getElementById('flow-ed-waiting');
+            const flowWardSumEl = document.getElementById('flow-ward-summary');
+            const flowBoardingEl = document.getElementById('flow-boarding-count');
+            if (flowEdSumEl) flowEdSumEl.textContent = `${m.activeEdOnBeds} على الأسرة / ${m.edBeds} سرير (الكلي ${m.totalEmergencyPatients})`;
+            if (flowEdWaitEl) flowEdWaitEl.textContent = m.waitingCount;
+            if (flowWardSumEl) flowWardSumEl.textContent = `${m.admittedCount} / ${m.wardCap} سرير`;
+            if (flowBoardingEl) flowBoardingEl.textContent = m.boardingCount;
+
+            const edPct = Math.round(m.edOccupancyRatio * 100);
+            const wardPct = Math.round(m.wardOccupancyRatio * 100);
+            const edPctEl = document.getElementById('flow-ed-pct');
+            const edBarEl = document.getElementById('flow-ed-bar');
+            const wardPctEl = document.getElementById('flow-ward-pct');
+            const wardBarEl = document.getElementById('flow-ward-bar');
+            if (edPctEl) edPctEl.textContent = `${edPct}%`;
+            if (edBarEl) edBarEl.style.width = `${Math.min(100, edPct)}%`;
+            if (wardPctEl) wardPctEl.textContent = `${wardPct}%`;
+            if (wardBarEl) wardBarEl.style.width = `${Math.min(100, wardPct)}%`;
 
             const crisisBadge = m.crisisLevel === 'CRISIS_SURGE'
                 ? '🚨 أزمة تكدس نشطة'
@@ -1481,7 +1580,7 @@
                 : '● تشغيل طبيعي';
             document.getElementById('c3d-title').textContent = `🏙️ ${city.name} — الحرم الطبي الذكي (${crisisBadge})`;
             document.getElementById('c3d-telemetry-chip').textContent =
-                `إشغال الطوارئ ${Math.round(m.edOccupancyRatio * 100)}% (${m.erCount + m.boardingCount}/${m.edBeds} سرير) • عيادات ${m.clinicCount} • انتظار تنويم ${m.boardingCount} • طابور ${m.waitingCount}`;
+                `طوارئ ${m.totalEmergencyPatients} (أسرة ${m.activeEdOnBeds}/${m.edBeds} • انتظار ${m.waitingCount}) • تنويم ${m.admittedCount}/${m.wardCap} • انتظار تنويم ${m.boardingCount}`;
 
             const dot = document.getElementById('c3d-status-dot');
             if (dot) {
@@ -1522,6 +1621,7 @@
                 amount: upgradeCost
             });
 
+            routeAndUpdateCityFlows(city);
             saveWorldState();
             updateGlobalHeader();
             if (city.id === activeCityId) {
@@ -1533,62 +1633,80 @@
             }
         }
 
+        // العدد الإجمالي للمرضى مفتوح بلا حد أعلى اصطناعي
         function getCityMaxPatientQueue(city) {
-            const m = getCityMetrics(city);
-            const totalLevels = city.buildings.reduce((acc, b) => acc + b.level, 0);
-            return Math.min(95, Math.max(28, Math.floor(m.totalBeds * 0.28) + totalLevels * 2));
+            return Number.POSITIVE_INFINITY;
         }
 
+        // محاكاة تلقائية واقعية لمسار المرضى:
+        // 1) مرضى الطوارئ (er + boarding + waiting) يتجاوزون طاقة أسرة الطوارئ (edBeds) فيتحول الفائض تلقائياً إلى طابور انتظار الطوارئ (waiting)
+        // 2) مرضى انتظار التنويم (boarding) ينتقلون للتنويم (admitted) تلقائياً بما يوافق عدد أسرة التنويم المتاحة (wardCap) فقط
         function routeAndUpdateCityFlows(city) {
             ensureCityFlowFields(city);
-            const m = getCityMetrics(city);
-            const edCap = m.edBeds;
+            const edCap = getEmergencyBedCapacity(city);
+            const wardCap = getInpatientWardCapacity(city);
 
+            // تحويل الحالات الحرجة أو المحتاجة للتنويم من العيادات إلى الطوارئ
             city.patients.forEach(p => {
-                if (p.stage === 'clinic' && p.needsAdmission && Math.random() < 0.55) {
+                if (p.stage === 'clinic' && (p.needsAdmission || Math.random() < 0.45)) {
                     p.stage = 'er';
                     p.routedFromClinic = true;
                 }
             });
 
+            // الحالات التي تتطلب تنويماً في الطوارئ تدخل قائمة انتظار التنويم (boarding)
             city.patients.forEach(p => {
-                if (p.stage === 'er' && p.needsAdmission && !p.stabilized && Math.random() < 0.45) {
+                if (p.stage === 'er' && p.needsAdmission && Math.random() < 0.65) {
                     p.stage = 'boarding';
                 }
             });
 
-            let occupiedEd = city.patients.filter(p => p.stage === 'er' || p.stage === 'boarding').length;
-            let admittedWard = city.patients.filter(p => p.stage === 'admitted').length;
-            const wardCap = Math.max(12, Math.floor(m.totalBeds * 0.72));
+            // مواءمة عدد المنومين بالأقسام الداخلية مع سعة أسرة التنويم المتاحة (wardCap)
+            let admittedList = city.patients.filter(p => p.stage === 'admitted');
+            if (admittedList.length > wardCap) {
+                const excessAdmitted = admittedList.slice(wardCap);
+                excessAdmitted.forEach(p => {
+                    p.stage = p.needsAdmission ? 'boarding' : 'er';
+                });
+                admittedList = city.patients.filter(p => p.stage === 'admitted');
+            }
 
-            city.patients.forEach(p => {
-                if (p.stage === 'boarding') {
-                    if (admittedWard < wardCap && Math.random() < 0.35) {
-                        p.stage = 'admitted';
-                        admittedWard++;
-                        occupiedEd = Math.max(0, occupiedEd - 1);
-                    }
+            // تنويم المرضى من قائمة انتظار التنويم (boarding) حسب الأسرة الشاغرة في الأقسام الداخلية
+            const freeWardBeds = Math.max(0, wardCap - admittedList.length);
+            if (freeWardBeds > 0) {
+                const boardingList = city.patients.filter(p => p.stage === 'boarding');
+                const admitNow = Math.min(freeWardBeds, boardingList.length);
+                for (let i = 0; i < admitNow; i++) {
+                    boardingList[i].stage = 'admitted';
                 }
-            });
+            }
 
-            city.patients.forEach(p => {
-                if (p.stage === 'waiting') {
-                    if (occupiedEd < edCap) {
-                        p.stage = 'er';
-                        occupiedEd++;
-                    }
-                } else if (p.stage === 'er' && occupiedEd > edCap) {
+            // ضمان تكدس الطوارئ الواقعي: أسرة الطوارئ الفعالة تستوعب (edCap) مريضاً فقط، وما زاد يدخل طابور انتظار الطوارئ (waiting)
+            let onEdBeds = city.patients.filter(p => p.stage === 'er' || p.stage === 'boarding');
+            if (onEdBeds.length > edCap) {
+                const overflowToWait = onEdBeds.slice(edCap);
+                overflowToWait.forEach(p => {
                     p.stage = 'waiting';
-                    occupiedEd--;
+                });
+                onEdBeds = city.patients.filter(p => p.stage === 'er' || p.stage === 'boarding');
+            }
+
+            // عند شغور سرير في الطوارئ يتم إدخال مريض من طابور انتظار الطوارئ (waiting)
+            const freeEdBeds = Math.max(0, edCap - onEdBeds.length);
+            if (freeEdBeds > 0) {
+                const waitingList = city.patients.filter(p => p.stage === 'waiting');
+                const moveIntoEd = Math.min(freeEdBeds, waitingList.length);
+                for (let i = 0; i < moveIntoEd; i++) {
+                    waitingList[i].stage = waitingList[i].needsAdmission ? 'boarding' : 'er';
                 }
-            });
+            }
         }
 
         function getStageLabel(stage) {
             if (stage === 'clinic') return '🏥 العيادات الخارجية';
-            if (stage === 'er') return '🚑 قسم الطوارئ ER';
-            if (stage === 'boarding') return '🛏️ طوارئ بانتظار التنويم';
-            if (stage === 'waiting') return '⏳ طابور تكدس الطوارئ';
+            if (stage === 'er') return '🚑 سرير قسم الطوارئ ER';
+            if (stage === 'boarding') return '🛏️ انتظار للتنويم (Boarding)';
+            if (stage === 'waiting') return '⏳ طابور انتظار الطوارئ';
             if (stage === 'admitted') return '🏨 منوّم بالأقسام الداخلية';
             return '🚑 قسم الطوارئ ER';
         }
@@ -1610,15 +1728,16 @@
             ];
 
             const isCritical = tpl.acuity.includes('ESI-1');
-            const fromClinic = !isCritical && Math.random() < 0.55;
-            const needsAdmission = isCritical || Math.random() < 0.38;
+            const fromClinic = !isCritical && Math.random() < 0.25;
+            const needsAdmission = isCritical || Math.random() < 0.68;
 
             const m = getCityMetrics(city);
-            const activeEd = m.erCount + m.boardingCount;
-            let initialStage = fromClinic ? 'clinic' : (activeEd >= m.edBeds ? 'waiting' : 'er');
+            let initialStage = fromClinic
+                ? 'clinic'
+                : (m.activeEdOnBeds >= m.edBeds ? 'waiting' : (needsAdmission ? 'boarding' : 'er'));
 
             const pObj = {
-                id: `PT-${Math.floor(1000 + Math.random() * 9000)}`,
+                id: `PT-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(Math.random() * 99)}`,
                 name: patientNames[Math.floor(Math.random() * patientNames.length)],
                 age: 26 + Math.floor(Math.random() * 48),
                 gender: Math.random() > 0.45 ? 'ذكر' : 'أنثى',
@@ -1632,9 +1751,6 @@
 
             city.patients.unshift(pObj);
             routeAndUpdateCityFlows(city);
-
-            const maxCap = getCityMaxPatientQueue(city);
-            if (city.patients.length > maxCap) city.patients.pop();
 
             city.blood = Math.max(15, city.blood - 2);
             city.cssd = Math.max(15, city.cssd - 2);
@@ -1655,7 +1771,7 @@
             if (activeCityTab === 'patients') renderCityPatientsTab();
         }
 
-        function spawnPatientSurgeWave(count = 5) {
+        function spawnPatientSurgeWave(count = 8) {
             const city = getActiveCity();
             if (!city) return;
             for (let i = 0; i < count; i++) {
@@ -1666,7 +1782,7 @@
             city.ledger.unshift({
                 time: formatClock(),
                 type: 'income',
-                title: `🚨 موجة ذروة (+${count} حالات • حالة المدينة: ${m.crisisLevel})`,
+                title: `🚨 موجة ذروة (+${count} حالات • الطوارئ ${m.totalEmergencyPatients} / انتظار ${m.waitingCount})`,
                 amount: count * 6500
             });
             saveWorldState();
@@ -1701,7 +1817,7 @@
             if (!p) return;
             p.stabilized = true;
             p.acuity = 'مستقر سريرياً';
-            if (p.stage === 'boarding') p.stage = 'admitted';
+            routeAndUpdateCityFlows(city);
             saveWorldState();
             openEmrModal(p.id);
             updateCityHeaderAndSidebar();
@@ -1731,8 +1847,15 @@
 
         function renderCityPatientsTab() {
             const city = getActiveCity();
-            document.getElementById('city-patients-grid').innerHTML = city.patients.map(p => `
-                <div onclick="openEmrModal('${p.id}')" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border ${p.stabilized ? 'border-emerald-500/40' : p.stage === 'boarding' || p.stage === 'waiting' ? 'border-amber-500/60' : 'border-rose-500/40'} hover:border-sky-500 cursor-pointer space-y-2 transition">
+            let filtered = city.patients;
+            if (patientStageFilter === 'emergency_all') {
+                filtered = city.patients.filter(p => p.stage === 'er' || p.stage === 'waiting' || p.stage === 'boarding');
+            } else if (patientStageFilter !== 'all') {
+                filtered = city.patients.filter(p => p.stage === patientStageFilter);
+            }
+            const list = showAllPatientsInGrid ? filtered : filtered.slice(0, 120);
+            document.getElementById('city-patients-grid').innerHTML = list.map(p => `
+                <div onclick="openEmrModal('${p.id}')" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border ${p.stabilized ? 'border-emerald-500/40' : p.stage === 'boarding' || p.stage === 'waiting' ? 'border-amber-500/60' : p.stage === 'admitted' ? 'border-indigo-500/50' : 'border-rose-500/40'} hover:border-sky-500 cursor-pointer space-y-2 transition">
                     <div class="flex items-center justify-between text-[10px] font-black gap-1">
                         <span class="mono text-sky-600">${p.id}</span>
                         <span class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200">${getStageLabel(p.stage)}</span>
@@ -1926,20 +2049,22 @@
                 if (!c.unlocked && !sandboxUnlocked) return;
                 ensureCityFlowFields(c);
 
-                const maxCap = getCityMaxPatientQueue(c);
                 const totalLevels = c.buildings.reduce((acc, b) => acc + b.level, 0);
                 const mBefore = getCityMetrics(c);
-                const arrivalRate = Math.min(0.96, 0.62 + mBefore.builtCount * 0.03 + totalLevels * 0.01);
-                const waveBatch = totalLevels >= 25 ? 4 : totalLevels >= 12 ? 3 : 2;
+                const arrivalRate = Math.min(0.99, 0.78 + mBefore.builtCount * 0.03 + totalLevels * 0.01);
+                const waveBatch = totalLevels >= 25 ? 6 : totalLevels >= 12 ? 5 : 4;
 
-                if (Math.random() < arrivalRate && c.patients.length < maxCap) {
-                    for (let k = 0; k < waveBatch && c.patients.length < maxCap; k++) {
+                if (Math.random() < arrivalRate) {
+                    for (let k = 0; k < waveBatch; k++) {
                         spawnClinicalCaseForCity(c.id, false);
                     }
                 }
 
-                if (c.patients.length > 6 && Math.random() < 0.45) {
-                    const idx = c.patients.findIndex(p => p.stabilized || p.stage === 'admitted');
+                // خروج عدد من المرضى المتعافين في الأقسام الداخلية تلقائياً لإتاحة أسرة تنويم لمرضى انتظار التنويم
+                const admittedCount = c.patients.filter(p => p.stage === 'admitted').length;
+                const dischargeCount = Math.min(2, Math.floor(admittedCount * 0.06));
+                for (let d = 0; d < dischargeCount; d++) {
+                    const idx = c.patients.findIndex(p => p.stage === 'admitted');
                     if (idx !== -1) c.patients.splice(idx, 1);
                 }
 
@@ -1951,7 +2076,7 @@
                 c.ledger.unshift({
                     time: formatClock(),
                     type: m.netCycle >= 0 ? 'income' : 'expense',
-                    title: `دورة تشغيل (${m.crisisLevel}) • إيراد ${formatUSD(m.grossIncome)} - مصروف ${formatUSD(m.totalExpense)}`,
+                    title: `دورة تشغيل (${m.crisisLevel}) • طوارئ ${m.totalEmergencyPatients} (انتظار ${m.waitingCount}) • تنويم ${m.admittedCount}/${m.wardCap} (انتظار تنويم ${m.boardingCount})`,
                     amount: Math.abs(m.netCycle)
                 });
                 if (c.ledger.length > 35) c.ledger.pop();
@@ -2057,10 +2182,10 @@
 
                 if (/(حالة|حالات|طوارئ|ذروة|حشود|روزن|تنتنالي|مريض|مرضى|case|patient|surge)/i.test(cmd)) {
                     const numMatch = cmd.match(/(\d+)/);
-                    const cnt = numMatch ? Math.min(20, Math.max(1, Number(numMatch[1]))) : (/(ذروة|حشود|surge)/i.test(cmd) ? 5 : 1);
+                    const cnt = numMatch ? Math.max(1, Number(numMatch[1])) : (/(ذروة|حشود|surge)/i.test(cmd) ? 8 : 1);
                     if (cnt > 1) {
                         spawnPatientSurgeWave(cnt);
-                        results.push(`🚨 تم إطلاق موجة ذروة واستقبال ${cnt} حالات طوارئ جديدة في ${getActiveCity().short}.`);
+                        results.push(`🚨 تم إطلاق موجة ذروة واستقبال ${cnt} حالات جديدة في ${getActiveCity().short} مع تحديث تلقائي لطابور الطوارئ والتنويم.`);
                     } else {
                         spawnClinicalCaseForActiveCity(false);
                         results.push(`🚑 تم استقبال حالة طوارئ جديدة وفق بروتوكولات Rosen's & Tintinalli's.`);
@@ -2081,9 +2206,10 @@
                     c.blood = 100;
                     c.cssd = 100;
                     c.o2 = 100;
+                    routeAndUpdateCityFlows(c);
                     saveWorldState();
                     updateCityHeaderAndSidebar();
-                    results.push(`⚡ تم تنفيذ التحسين الشامل (تعبئة الإمدادات + إراحة الكوادر + تطوير المرافق).`);
+                    results.push(`⚡ تم تنفيذ التحسين الشامل (تعبئة الإمدادات + إراحة الكوادر + تطوير المرافق وتوسيع أسرة التنويم).`);
                     return;
                 }
 
@@ -2627,13 +2753,19 @@
             buildingInteriorGroup.add(desk);
 
             const city = getActiveCity();
-            const count = Math.min(16, Math.max(6, city.patients.length + 4));
+            const stageSubset = floorNum === 1
+                ? city.patients.filter(p => p.stage === 'er' || p.stage === 'boarding' || p.stage === 'waiting')
+                : floorNum === 3
+                ? city.patients.filter(p => p.stage === 'admitted')
+                : city.patients;
+            const pool = stageSubset.length > 0 ? stageSubset : city.patients;
+            const count = Math.min(16, Math.max(6, pool.length));
             for (let i = 0; i < count; i++) {
                 const r = Math.floor(i / 4);
                 const c = i % 4;
                 const bx = -10.5 + c * 7.0;
                 const bz = -7.5 + r * 5.0;
-                const patient = city.patients[i % Math.max(1, city.patients.length)];
+                const patient = pool[i % Math.max(1, pool.length)];
 
                 const bedGrp = new THREE.Group();
                 const bed = new THREE.Mesh(
