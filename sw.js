@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ryan-medical-cities-v1.0.0';
+const CACHE_NAME = 'ryan-medical-cities-v2.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',

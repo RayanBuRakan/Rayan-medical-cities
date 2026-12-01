@@ -356,6 +356,9 @@
                             <button type="button" onclick="spawnClinicalCaseForActiveCity(true)" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow">
                                 🚑 استقبال حالة طارئة (Rosen's/Tintinalli's)
                             </button>
+                            <button type="button" onclick="spawnPatientSurgeWave(5)" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold shadow">
+                                🚨 موجة ذروة (+5 حالات)
+                            </button>
                             <button type="button" onclick="setCityMood('day')" class="px-2 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 text-xs font-bold">☀️ نهار</button>
                             <button type="button" onclick="setCityMood('sunset')" class="px-2 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold">🌅 غروب</button>
                             <button type="button" onclick="setCityMood('night')" class="px-2 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold">🌃 ليل</button>
@@ -436,9 +439,14 @@
                             <h3 class="text-base font-black text-[#0f294a] dark:text-white">🩺 سجل الحالات السريرية الافتراضية (Rosen's 10th Ed. &amp; Tintinalli's 9th Ed.)</h3>
                             <p class="text-xs text-slate-500">جميع الحالات افتراضية لأغراض المحاكاة التدريبية المبنية على مراجع طب الطوارئ المعتمدة</p>
                         </div>
-                        <button type="button" onclick="spawnClinicalCaseForActiveCity(true)" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow">
-                            ➕ توليد حالة طوارئ جديدة
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="spawnClinicalCaseForActiveCity(true)" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow">
+                                ➕ توليد حالة طوارئ جديدة
+                            </button>
+                            <button type="button" onclick="spawnPatientSurgeWave(5)" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold shadow">
+                                🚨 موجة ذروة (+5 حالات)
+                            </button>
+                        </div>
                     </div>
                     <div id="city-patients-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
                 </div>
@@ -1245,6 +1253,12 @@
             }
         }
 
+        function getCityMaxPatientQueue(city) {
+            const m = getCityMetrics(city);
+            const totalLevels = city.buildings.reduce((acc, b) => acc + b.level, 0);
+            return Math.min(80, Math.max(24, Math.floor(m.totalBeds * 0.25) + totalLevels * 2));
+        }
+
         function spawnClinicalCaseForCity(cityId, notify = false) {
             const city = worldCities.find(c => c.id === cityId);
             if (!city) return;
@@ -1261,12 +1275,13 @@
                 ...tpl
             };
             city.patients.unshift(pObj);
-            if (city.patients.length > 24) city.patients.pop();
+            const maxCap = getCityMaxPatientQueue(city);
+            if (city.patients.length > maxCap) city.patients.pop();
 
             // استهلاك الإمدادات
-            city.blood = Math.max(15, city.blood - 3);
+            city.blood = Math.max(15, city.blood - 2);
             city.cssd = Math.max(15, city.cssd - 2);
-            city.o2 = Math.max(20, city.o2 - 2);
+            city.o2 = Math.max(20, city.o2 - 1);
 
             if (notify && city.id === activeCityId) {
                 updateCityHeaderAndSidebar();
@@ -1277,6 +1292,29 @@
 
         function spawnClinicalCaseForActiveCity(notify = true) {
             spawnClinicalCaseForCity(activeCityId, notify);
+            saveWorldState();
+            updateGlobalHeader();
+            updateCityHeaderAndSidebar();
+            if (activeCityTab === 'patients') renderCityPatientsTab();
+        }
+
+        function spawnPatientSurgeWave(count = 5) {
+            const city = getActiveCity();
+            if (!city) return;
+            for (let i = 0; i < count; i++) {
+                spawnClinicalCaseForCity(city.id, false);
+            }
+            city.ledger.unshift({
+                time: formatClock(),
+                type: 'income',
+                title: `🚨 موجة ذروة طوارئ (+${count} حالات سريرية في ${city.short})`,
+                amount: count * 6500
+            });
+            saveWorldState();
+            updateGlobalHeader();
+            updateCityHeaderAndSidebar();
+            if (activeCityTab === 'patients') renderCityPatientsTab();
+            if (activeCityTab === 'finance') renderCityFinanceTab();
         }
 
         function openEmrModal(patientId) {
@@ -1525,8 +1563,14 @@
                 if (c.ledger.length > 35) c.ledger.pop();
 
                 c.staff.forEach(s => { s.energy = Math.max(55, s.energy - 1); });
-                if (Math.random() < 0.45 && c.patients.length < 18) {
-                    spawnClinicalCaseForCity(c.id, false);
+                const maxCap = getCityMaxPatientQueue(c);
+                const totalLevels = c.buildings.reduce((acc, b) => acc + b.level, 0);
+                const arrivalRate = Math.min(0.95, 0.50 + m.builtCount * 0.04 + totalLevels * 0.01);
+                const waveBatch = totalLevels >= 25 ? 3 : totalLevels >= 12 ? 2 : 1;
+                if (Math.random() < arrivalRate && c.patients.length < maxCap) {
+                    for (let k = 0; k < waveBatch && c.patients.length < maxCap; k++) {
+                        spawnClinicalCaseForCity(c.id, false);
+                    }
                 }
             });
             saveWorldState();
@@ -1624,10 +1668,17 @@
                     return;
                 }
 
-                // 4. استقبال حالة طوارئ
-                if (/(حالة|طوارئ|روزن|تنتنالي|مريض|case|patient)/i.test(cmd)) {
-                    spawnClinicalCaseForActiveCity(false);
-                    results.push(`🚑 تم استقبال حالة طوارئ جديدة وفق بروتوكولات Rosen's & Tintinalli's.`);
+                // 4. استقبال حالة طوارئ أو موجة ذروة
+                if (/(حالة|حالات|طوارئ|ذروة|حشود|روزن|تنتنالي|مريض|مرضى|case|patient|surge)/i.test(cmd)) {
+                    const numMatch = cmd.match(/(\d+)/);
+                    const cnt = numMatch ? Math.min(20, Math.max(1, Number(numMatch[1]))) : (/(ذروة|حشود|surge)/i.test(cmd) ? 5 : 1);
+                    if (cnt > 1) {
+                        spawnPatientSurgeWave(cnt);
+                        results.push(`🚨 تم إطلاق موجة ذروة واستقبال ${cnt} حالات طوارئ جديدة في ${getActiveCity().short}.`);
+                    } else {
+                        spawnClinicalCaseForActiveCity(false);
+                        results.push(`🚑 تم استقبال حالة طوارئ جديدة وفق بروتوكولات Rosen's & Tintinalli's.`);
+                    }
                     return;
                 }
 
