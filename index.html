@@ -369,8 +369,8 @@
                     <div id="city-3d-canvas-wrap" class="border border-slate-200 dark:border-slate-800">
                         <!-- شارة تشخيصية علوية -->
                         <div class="pointer-events-none absolute top-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-slate-950/85 text-white border border-sky-400/40 text-[11px] font-bold backdrop-blur flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                            <span id="c3d-telemetry-chip">حرم طبي ذكي • شوارع ومواقف وحدائق وجسور إسعاف</span>
+                            <span id="c3d-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span id="c3d-telemetry-chip">حرم طبي ذكي • العيادات ← الطوارئ ← التنويم</span>
                         </div>
 
                         <!-- بطاقة التمرير العائمة -->
@@ -796,8 +796,27 @@
         let selectedEmrPatientId = null;
         let supremeLog = [
             'تم تفعيل منظومة ريان للمدن الطبية العالمية بنجاح — نقطة الانطلاق: مكة المكرمة.',
-            'بروتوكولات الطوارئ مرتبطة بمرجعي Rosen\'s Emergency Medicine (10th Ed.) و Tintinalli\'s (9th Ed.).'
+            'بروتوكولات الطوارئ مرتبطة بمرجعي Rosen's Emergency Medicine (10th Ed.) و Tintinalli's (9th Ed.).'
         ];
+
+        // ضمان عدم تأثر مفتاح التخزين الحالي وضمان وجود حقول التدفق والأزمات لكل مدينة
+        function ensureCityFlowFields(city) {
+            if (!Array.isArray(city.clinicQueue)) city.clinicQueue = [];
+            if (!Array.isArray(city.boardingQueue)) city.boardingQueue = [];
+            if (!Array.isArray(city.waitingQueue)) city.waitingQueue = [];
+            if (!city.crisisLevel) city.crisisLevel = 'NORMAL';
+            if (typeof city.surgeActive !== 'boolean') city.surgeActive = false;
+
+            city.patients.forEach(p => {
+                if (!p.stage) {
+                    p.stage = p.acuity && p.acuity.includes('ESI-1') ? 'er' : 'clinic';
+                }
+                if (typeof p.needsAdmission !== 'boolean') {
+                    p.needsAdmission = Boolean(p.acuity && p.acuity.includes('ESI-1'));
+                }
+            });
+            return city;
+        }
 
         function initWorldState() {
             const saved = localStorage.getItem('ryan_global_medical_cities_v1');
@@ -805,7 +824,7 @@
                 try {
                     const parsed = JSON.parse(saved);
                     if (Array.isArray(parsed.worldCities) && parsed.worldCities.length > 0) {
-                        worldCities = parsed.worldCities;
+                        worldCities = parsed.worldCities.map(ensureCityFlowFields);
                         sandboxUnlocked = Boolean(parsed.sandboxUnlocked);
                         return;
                     }
@@ -820,7 +839,7 @@
                     { id: `${c.id}-ST3`, name: 'د. طارق المنصور', role: 'استشاري العناية المركزة', salary: 26000, energy: 92, shift: 'مسائي' },
                     { id: `${c.id}-ST4`, name: 'م. نورة الدوسري', role: 'مشرفة تمريض الطوارئ', salary: 16000, energy: 94, shift: 'صباحي' }
                 ];
-                return {
+                return ensureCityFlowFields({
                     ...c,
                     buildings,
                     staff,
@@ -829,12 +848,12 @@
                         { time: '08:00', type: 'income', title: `ميزانية تأسيس وتشغيل ${c.short}`, amount: c.budget }
                     ],
                     lastNet: 0
-                };
+                });
             });
 
             worldCities.forEach(c => {
                 if (c.unlocked) {
-                    for (let i = 0; i < 3; i++) spawnClinicalCaseForCity(c.id, false);
+                    for (let i = 0; i < 4; i++) spawnClinicalCaseForCity(c.id, false);
                 }
             });
             saveWorldState();
@@ -850,24 +869,68 @@
         }
 
         function getActiveCity() {
-            return worldCities.find(c => c.id === activeCityId) || worldCities[0];
+            return ensureCityFlowFields(worldCities.find(c => c.id === activeCityId) || worldCities[0]);
         }
 
         function formatUSD(val) {
             return '$' + Math.round(val).toLocaleString('en-US');
         }
 
+        // طاقة أسرة الطوارئ مقصودة أقل من ذروة الوافدين لمحاكاة الواقع والتكدس
+        function getEmergencyBedCapacity(city) {
+            const erBld = city.buildings.find(b => b.code === 'BLD-02');
+            const erBeds = erBld && erBld.level > 0 ? erBld.beds * erBld.level : 10;
+            return Math.max(8, Math.min(erBeds, 36));
+        }
+
         function getCityMetrics(city) {
+            ensureCityFlowFields(city);
             const built = city.buildings.filter(b => b.level > 0);
             const totalBeds = built.reduce((acc, b) => acc + b.beds * b.level, 0);
+            const edBeds = getEmergencyBedCapacity(city);
+            const clinicCount = city.patients.filter(p => p.stage === 'clinic').length;
+            const erCount = city.patients.filter(p => p.stage === 'er').length;
+            const boardingCount = city.patients.filter(p => p.stage === 'boarding').length;
+            const waitingCount = city.patients.filter(p => p.stage === 'waiting').length;
+            const admittedCount = city.patients.filter(p => p.stage === 'admitted').length;
+
+            const activeEdLoad = erCount + boardingCount;
+            const totalEdPressure = activeEdLoad + waitingCount;
+            const edOccupancyRatio = Number((totalEdPressure / Math.max(1, edBeds)).toFixed(2));
+
+            let crisisLevel = 'NORMAL';
+            if (edOccupancyRatio > 1.15 || waitingCount >= 4 || boardingCount >= 4) {
+                crisisLevel = 'CRISIS_SURGE';
+            } else if (edOccupancyRatio >= 0.85 || waitingCount > 0 || boardingCount > 0) {
+                crisisLevel = 'HIGH_LOAD';
+            }
+            city.crisisLevel = crisisLevel;
+            city.surgeActive = crisisLevel === 'CRISIS_SURGE';
+
+            const crisisPenalty = crisisLevel === 'CRISIS_SURGE' ? 45000 : crisisLevel === 'HIGH_LOAD' ? 18000 : 0;
             const baseIncome = built.reduce((acc, b) => acc + b.income * b.level, 0);
             const patientIncome = city.patients.length * 6500;
             const grossIncome = baseIncome + patientIncome;
             const staffCost = city.staff.reduce((acc, s) => acc + s.salary, 0);
-            const maintenanceCost = built.length * 14000;
+            const maintenanceCost = built.length * 14000 + crisisPenalty;
             const totalExpense = staffCost + maintenanceCost;
             const netCycle = grossIncome - totalExpense;
-            return { builtCount: built.length, totalBeds, grossIncome, totalExpense, netCycle };
+
+            return {
+                builtCount: built.length,
+                totalBeds,
+                edBeds,
+                clinicCount,
+                erCount,
+                boardingCount,
+                waitingCount,
+                admittedCount,
+                edOccupancyRatio,
+                crisisLevel,
+                grossIncome,
+                totalExpense,
+                netCycle
+            };
         }
 
         function getGlobalTotals() {
@@ -878,7 +941,7 @@
                 buildings += m.builtCount;
                 beds += m.totalBeds;
                 patients += c.patients.length;
-                critical += c.patients.filter(p => p.acuity.includes('ESI-1')).length;
+                critical += c.patients.filter(p => p.acuity.includes('ESI-1') || p.stage === 'boarding' || p.stage === 'waiting').length;
                 staff += c.staff.length;
                 net += m.netCycle;
                 budget += c.budget;
@@ -930,7 +993,6 @@
                 alert(`الخزينة العالمية الحالية (${formatUSD(globals.budget)}) أقل من تكلفة فتح ${city.name} (${formatUSD(city.unlockCost)}). طوّر مباني المدن المفتوحة لزيادة الدخل أو فعّل وضع الاستكشاف الحر.`);
                 return;
             }
-            // خصم تكلفة الفتح من أعلى مدينة ذات رصيد
             let remaining = city.unlockCost;
             worldCities.filter(c => c.unlocked).sort((a, b) => b.budget - a.budget).forEach(donor => {
                 const take = Math.min(donor.budget, remaining);
@@ -938,7 +1000,7 @@
                 remaining -= take;
             });
             city.unlocked = true;
-            for (let i = 0; i < 3; i++) spawnClinicalCaseForCity(city.id, false);
+            for (let i = 0; i < 4; i++) spawnClinicalCaseForCity(city.id, false);
             supremeLog.unshift(`🌍 تم فتح وتدشين ${city.name} (${city.country}) وربطها بالمنظومة العالمية!`);
             saveWorldState();
             updateGlobalHeader();
@@ -1134,7 +1196,7 @@
             const svgX = region === 'KSA' ? 265 + (Math.random() * 25 - 12) : region === 'GCC' ? 310 + (Math.random() * 20 - 10) : 120 + Math.random() * 540;
             const svgY = region === 'KSA' ? 205 + (Math.random() * 20 - 10) : region === 'GCC' ? 208 + (Math.random() * 15 - 7) : 115 + Math.random() * 180;
 
-            const newCity = {
+            const newCity = ensureCityFlowFields({
                 id: newId,
                 name,
                 short: name.split('–').pop().trim().slice(0, 14),
@@ -1160,10 +1222,10 @@
                 patients: [],
                 ledger: [{ time: 'الآن', type: 'income', title: `تأسيس وتدشين ${name}`, amount: 4000000 }],
                 lastNet: 0
-            };
+            });
 
             worldCities.push(newCity);
-            spawnClinicalCaseForCity(newId, false);
+            for (let i = 0; i < 3; i++) spawnClinicalCaseForCity(newId, false);
             supremeLog.unshift(`🌍 توسع عالمي جديد: تأسيس وافتتاح ${name} (${country})!`);
             document.getElementById('infinite-city-modal').classList.add('hidden');
             document.getElementById('inf-city-name').value = '';
@@ -1173,7 +1235,7 @@
         }
 
         // =========================================================================
-        // 6. إدارة المدينة النشطة، البناء التفاعلي، الكوادر، والحالات السريرية
+        // 6. إدارة المدينة النشطة، مسار العيادات → الطوارئ → التنويم، والتكدس
         // =========================================================================
         function navigateCityTab(tab) {
             activeCityTab = tab;
@@ -1206,13 +1268,30 @@
             document.getElementById('ckpi-buildings').textContent = `${m.builtCount}/${city.buildings.length}`;
             document.getElementById('ckpi-beds').textContent = m.totalBeds;
             document.getElementById('ckpi-patients').textContent = city.patients.length;
-            document.getElementById('ckpi-critical').textContent = city.patients.filter(p => p.acuity.includes('ESI-1')).length;
+            document.getElementById('ckpi-critical').textContent = city.patients.filter(p => p.acuity.includes('ESI-1') || p.stage === 'boarding' || p.stage === 'waiting').length;
             document.getElementById('ckpi-staff').textContent = city.staff.length;
             document.getElementById('ckpi-jci').textContent = `${city.jci}%`;
             document.getElementById('ckpi-net').textContent = `${m.netCycle >= 0 ? '+' : ''}${formatUSD(m.netCycle)}`;
             document.getElementById('ckpi-budget').textContent = '$' + (city.budget / 1000000).toFixed(2) + 'M';
 
-            document.getElementById('c3d-title').textContent = `🏙️ ${city.name} — الحرم الطبي الذكي ثلاثي الأبعاد`;
+            const crisisBadge = m.crisisLevel === 'CRISIS_SURGE'
+                ? '🚨 أزمة تكدس نشطة'
+                : m.crisisLevel === 'HIGH_LOAD'
+                ? '⚠️ ضغط مرتفع'
+                : '● تشغيل طبيعي';
+            document.getElementById('c3d-title').textContent = `🏙️ ${city.name} — الحرم الطبي الذكي (${crisisBadge})`;
+            document.getElementById('c3d-telemetry-chip').textContent =
+                `إشغال الطوارئ ${Math.round(m.edOccupancyRatio * 100)}% (${m.erCount + m.boardingCount}/${m.edBeds} سرير) • عيادات ${m.clinicCount} • انتظار تنويم ${m.boardingCount} • طابور ${m.waitingCount}`;
+
+            const dot = document.getElementById('c3d-status-dot');
+            if (dot) {
+                dot.className = m.crisisLevel === 'CRISIS_SURGE'
+                    ? 'w-2 h-2 rounded-full bg-rose-500 animate-ping'
+                    : m.crisisLevel === 'HIGH_LOAD'
+                    ? 'w-2 h-2 rounded-full bg-amber-400 animate-ping'
+                    : 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+            }
+
             document.getElementById('sb-city-buildings-list').innerHTML = city.buildings.map(b => `
                 <button type="button" onclick="focusCityBuilding('${b.code}')" class="w-full text-right px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-sky-500/15 border border-slate-200 dark:border-slate-800 text-[10px] font-bold flex items-center justify-between gap-1">
                     <span class="truncate">${b.level > 0 ? '🏢' : '🏗️'} ${b.name}</span>
@@ -1256,15 +1335,84 @@
         function getCityMaxPatientQueue(city) {
             const m = getCityMetrics(city);
             const totalLevels = city.buildings.reduce((acc, b) => acc + b.level, 0);
-            return Math.min(80, Math.max(24, Math.floor(m.totalBeds * 0.25) + totalLevels * 2));
+            return Math.min(95, Math.max(28, Math.floor(m.totalBeds * 0.28) + totalLevels * 2));
+        }
+
+        // توجيه المريض وتحديث مسار العيادات → الطوارئ → التنويم والأزمات تلقائياً
+        function routeAndUpdateCityFlows(city) {
+            ensureCityFlowFields(city);
+            const m = getCityMetrics(city);
+            const edCap = m.edBeds;
+
+            // 1. حالات العيادة التي تحتاج تنويماً تتوجه للطوارئ أولاً
+            city.patients.forEach(p => {
+                if (p.stage === 'clinic' && p.needsAdmission && Math.random() < 0.55) {
+                    p.stage = 'er';
+                    p.routedFromClinic = true;
+                }
+            });
+
+            // 2. حالات الطوارئ الحرجة أو المحتاجة لتنويم تدخل مسار التنويم عبر الطوارئ
+            city.patients.forEach(p => {
+                if (p.stage === 'er' && p.needsAdmission && !p.stabilized && Math.random() < 0.45) {
+                    p.stage = 'boarding';
+                }
+            });
+
+            // 3. إشغال أسرة الطوارئ والتنويم وتوليد التكدس عند تجاوز الطاقة
+            let occupiedEd = city.patients.filter(p => p.stage === 'er' || p.stage === 'boarding').length;
+            let admittedWard = city.patients.filter(p => p.stage === 'admitted').length;
+            const wardCap = Math.max(12, Math.floor(m.totalBeds * 0.72));
+
+            city.patients.forEach(p => {
+                if (p.stage === 'boarding') {
+                    if (admittedWard < wardCap && Math.random() < 0.35) {
+                        p.stage = 'admitted';
+                        admittedWard++;
+                        occupiedEd = Math.max(0, occupiedEd - 1);
+                    }
+                }
+            });
+
+            city.patients.forEach(p => {
+                if (p.stage === 'waiting') {
+                    if (occupiedEd < edCap) {
+                        p.stage = 'er';
+                        occupiedEd++;
+                    }
+                } else if (p.stage === 'er' && occupiedEd > edCap) {
+                    p.stage = 'waiting';
+                    occupiedEd--;
+                }
+            });
+        }
+
+        function getStageLabel(stage) {
+            if (stage === 'clinic') return '🏥 العيادات الخارجية';
+            if (stage === 'er') return '🚑 قسم الطوارئ ER';
+            if (stage === 'boarding') return '🛏️ طوارئ بانتظار التنويم';
+            if (stage === 'waiting') return '⏳ طابور تكدس الطوارئ';
+            if (stage === 'admitted') return '🏨 منوّم بالأقسام الداخلية';
+            return '🚑 قسم الطوارئ ER';
         }
 
         function spawnClinicalCaseForCity(cityId, notify = false) {
             const city = worldCities.find(c => c.id === cityId);
             if (!city) return;
+            ensureCityFlowFields(city);
+
             const pool = CLINICAL_PROTOCOLS_DB.filter(p => p.cities.includes(city.id) || p.cities.includes('all'));
             const tpl = pool[Math.floor(Math.random() * pool.length)];
             const patientNames = ['مريض افتراضي — فهد السبيعي', 'مريض افتراضي — نورة القحطاني', 'مريض افتراضي — طلال الحربي', 'مريض افتراضي — سارة الغامدي', 'مريض افتراضي — بندر العتيبي', 'مريض افتراضي — ريما الشهري'];
+
+            const isCritical = tpl.acuity.includes('ESI-1');
+            const fromClinic = !isCritical && Math.random() < 0.55;
+            const needsAdmission = isCritical || Math.random() < 0.38;
+
+            const m = getCityMetrics(city);
+            const activeEd = m.erCount + m.boardingCount;
+            let initialStage = fromClinic ? 'clinic' : (activeEd >= m.edBeds ? 'waiting' : 'er');
+
             const pObj = {
                 id: `PT-${Math.floor(1000 + Math.random() * 9000)}`,
                 name: patientNames[Math.floor(Math.random() * patientNames.length)],
@@ -1272,13 +1420,18 @@
                 gender: Math.random() > 0.45 ? 'ذكر' : 'أنثى',
                 arrival: formatClock(),
                 stabilized: false,
+                stage: initialStage,
+                needsAdmission,
+                routedFromClinic: fromClinic,
                 ...tpl
             };
+
             city.patients.unshift(pObj);
+            routeAndUpdateCityFlows(city);
+
             const maxCap = getCityMaxPatientQueue(city);
             if (city.patients.length > maxCap) city.patients.pop();
 
-            // استهلاك الإمدادات
             city.blood = Math.max(15, city.blood - 2);
             city.cssd = Math.max(15, city.cssd - 2);
             city.o2 = Math.max(20, city.o2 - 1);
@@ -1304,10 +1457,12 @@
             for (let i = 0; i < count; i++) {
                 spawnClinicalCaseForCity(city.id, false);
             }
+            routeAndUpdateCityFlows(city);
+            const m = getCityMetrics(city);
             city.ledger.unshift({
                 time: formatClock(),
                 type: 'income',
-                title: `🚨 موجة ذروة طوارئ (+${count} حالات سريرية في ${city.short})`,
+                title: `🚨 موجة ذروة (+${count} حالات • حالة المدينة: ${m.crisisLevel})`,
                 amount: count * 6500
             });
             saveWorldState();
@@ -1322,10 +1477,10 @@
             const p = city.patients.find(x => x.id === patientId);
             if (!p) return;
             selectedEmrPatientId = p.id;
-            document.getElementById('emr-id').textContent = `${p.id} • ${p.acuity}`;
+            document.getElementById('emr-id').textContent = `${p.id} • ${p.acuity} • ${getStageLabel(p.stage)}`;
             document.getElementById('emr-source').textContent = p.source;
             document.getElementById('emr-title').textContent = p.title;
-            document.getElementById('emr-meta').textContent = `${p.name} (${p.age} سنة • ${p.gender}) • القسم: ${p.dept} • الوصول: ${p.arrival}`;
+            document.getElementById('emr-meta').textContent = `${p.name} (${p.age} سنة • ${p.gender}) • المسار: ${getStageLabel(p.stage)} • الوصول: ${p.arrival}`;
             document.getElementById('emr-hr').textContent = p.stabilized ? '82 bpm' : p.hr;
             document.getElementById('emr-bp').textContent = p.stabilized ? '120/78' : p.bp;
             document.getElementById('emr-spo2').textContent = p.stabilized ? '98%' : p.spo2;
@@ -1342,6 +1497,7 @@
             if (!p) return;
             p.stabilized = true;
             p.acuity = 'مستقر سريرياً';
+            if (p.stage === 'boarding') p.stage = 'admitted';
             openEmrModal(p.id);
             updateCityHeaderAndSidebar();
             if (activeCityTab === 'patients') renderCityPatientsTab();
@@ -1352,6 +1508,7 @@
             const idx = city.patients.findIndex(x => x.id === selectedEmrPatientId);
             if (idx === -1) return;
             const p = city.patients.splice(idx, 1)[0];
+            routeAndUpdateCityFlows(city);
             city.budget += p.payout;
             city.ledger.unshift({
                 time: formatClock(),
@@ -1369,9 +1526,10 @@
         function renderCityPatientsTab() {
             const city = getActiveCity();
             document.getElementById('city-patients-grid').innerHTML = city.patients.map(p => `
-                <div onclick="openEmrModal('${p.id}')" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border ${p.stabilized ? 'border-emerald-500/40' : 'border-rose-500/40'} hover:border-sky-500 cursor-pointer space-y-2 transition">
-                    <div class="flex items-center justify-between text-[10px] font-black">
+                <div onclick="openEmrModal('${p.id}')" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border ${p.stabilized ? 'border-emerald-500/40' : p.stage === 'boarding' || p.stage === 'waiting' ? 'border-amber-500/60' : 'border-rose-500/40'} hover:border-sky-500 cursor-pointer space-y-2 transition">
+                    <div class="flex items-center justify-between text-[10px] font-black gap-1">
                         <span class="mono text-sky-600">${p.id}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200">${getStageLabel(p.stage)}</span>
                         <span class="px-2 py-0.5 rounded-full ${p.stabilized ? 'bg-emerald-500/15 text-emerald-600' : 'bg-rose-500/15 text-rose-600'}">${p.acuity}</span>
                     </div>
                     <div class="text-xs font-black text-[#0f294a] dark:text-white">${p.title}</div>
@@ -1551,27 +1709,40 @@
         function runGlobalFinancialTick(manual = false) {
             worldCities.forEach(c => {
                 if (!c.unlocked && !sandboxUnlocked) return;
+                ensureCityFlowFields(c);
+
+                const maxCap = getCityMaxPatientQueue(c);
+                const totalLevels = c.buildings.reduce((acc, b) => acc + b.level, 0);
+                const mBefore = getCityMetrics(c);
+                const arrivalRate = Math.min(0.96, 0.62 + mBefore.builtCount * 0.03 + totalLevels * 0.01);
+                const waveBatch = totalLevels >= 25 ? 4 : totalLevels >= 12 ? 3 : 2;
+
+                if (Math.random() < arrivalRate && c.patients.length < maxCap) {
+                    for (let k = 0; k < waveBatch && c.patients.length < maxCap; k++) {
+                        spawnClinicalCaseForCity(c.id, false);
+                    }
+                }
+
+                // خروج تلقائي محدود للحالات المستقرة أو المنومة لإفساح المجال وتجديد التدفق
+                if (c.patients.length > 6 && Math.random() < 0.45) {
+                    const idx = c.patients.findIndex(p => p.stabilized || p.stage === 'admitted');
+                    if (idx !== -1) c.patients.splice(idx, 1);
+                }
+
+                routeAndUpdateCityFlows(c);
+
                 const m = getCityMetrics(c);
                 c.budget = Math.max(0, c.budget + m.netCycle);
                 c.lastNet = m.netCycle;
                 c.ledger.unshift({
                     time: formatClock(),
                     type: m.netCycle >= 0 ? 'income' : 'expense',
-                    title: `دورة تشغيل تلقائية (إيراد ${formatUSD(m.grossIncome)} - مصروف ${formatUSD(m.totalExpense)})`,
+                    title: `دورة تشغيل (${m.crisisLevel}) • إيراد ${formatUSD(m.grossIncome)} - مصروف ${formatUSD(m.totalExpense)}`,
                     amount: Math.abs(m.netCycle)
                 });
                 if (c.ledger.length > 35) c.ledger.pop();
 
                 c.staff.forEach(s => { s.energy = Math.max(55, s.energy - 1); });
-                const maxCap = getCityMaxPatientQueue(c);
-                const totalLevels = c.buildings.reduce((acc, b) => acc + b.level, 0);
-                const arrivalRate = Math.min(0.95, 0.50 + m.builtCount * 0.04 + totalLevels * 0.01);
-                const waveBatch = totalLevels >= 25 ? 3 : totalLevels >= 12 ? 2 : 1;
-                if (Math.random() < arrivalRate && c.patients.length < maxCap) {
-                    for (let k = 0; k < waveBatch && c.patients.length < maxCap; k++) {
-                        spawnClinicalCaseForCity(c.id, false);
-                    }
-                }
             });
             saveWorldState();
             updateGlobalHeader();
@@ -1620,7 +1791,6 @@
 
             steps.forEach(cmd => {
                 const lower = cmd.toLowerCase();
-                // 1. فتح مدينة محددة
                 const matchedCity = worldCities.find(c => cmd.includes(c.short) || lower.includes(c.id));
                 if (matchedCity && /(افتح|ادخل|انتقل|الذهاب|open|go)/i.test(cmd)) {
                     if (!matchedCity.unlocked && !sandboxUnlocked) attemptUnlockCity(matchedCity.id);
@@ -1633,7 +1803,6 @@
                     return;
                 }
 
-                // 2. بناء أو تطوير مبنى في المدينة النشطة
                 if (/(ابن|بناء|تشييد|طور|تطوير|ترقية|build|upgrade)/i.test(cmd)) {
                     const targetCity = matchedCity || getActiveCity();
                     const bld = targetCity.buildings.find(b => cmd.includes('قلب') && b.code === 'BLD-04')
@@ -1649,7 +1818,6 @@
                     return;
                 }
 
-                // 3. توظيف أو تقليص أو إراحة كوادر
                 if (/(تعاقد|وظف|توظيف|كوادر|أطباء|hire)/i.test(cmd)) {
                     const numMatch = cmd.match(/(\d+)/);
                     const cnt = numMatch ? Math.min(10, Number(numMatch[1])) : 3;
@@ -1668,7 +1836,6 @@
                     return;
                 }
 
-                // 4. استقبال حالة طوارئ أو موجة ذروة
                 if (/(حالة|حالات|طوارئ|ذروة|حشود|روزن|تنتنالي|مريض|مرضى|case|patient|surge)/i.test(cmd)) {
                     const numMatch = cmd.match(/(\d+)/);
                     const cnt = numMatch ? Math.min(20, Math.max(1, Number(numMatch[1]))) : (/(ذروة|حشود|surge)/i.test(cmd) ? 5 : 1);
@@ -1682,7 +1849,6 @@
                     return;
                 }
 
-                // 5. تحسين تلقائي شامل
                 if (/(تحسين|شامل|optimize)/i.test(cmd)) {
                     const c = getActiveCity();
                     restAllStaffInCity();
@@ -1775,7 +1941,6 @@
             grp.userData = { buildingCode: bInfo.code };
 
             if (bInfo.level === 0) {
-                // أرض إنشائية مجهزة بسياج وونش بناء تفاعلي
                 const pad = new THREE.Mesh(
                     new THREE.BoxGeometry(bInfo.w, 0.18, bInfo.d),
                     new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.7, transparent: true, opacity: 0.35 })
@@ -1790,7 +1955,6 @@
                 border.position.y = 0.18;
                 grp.add(border);
 
-                // ونش بناء مصغر
                 const craneMast = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.2, 0.28), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
                 craneMast.position.set(0, 2.1, 0);
                 grp.add(craneMast);
@@ -1802,7 +1966,6 @@
                 return grp;
             }
 
-            // مبنى مشيّد بتصميم معماري متدرج حسب المستوى والطراز
             const totalH = bInfo.baseH + (bInfo.level - 1) * 0.85;
             const wallTint = cityArch === 'makkah_heritage' ? 0xfef3c7 : cityArch === 'coastal_wave' ? 0xf0f9ff : 0xf8fafc;
             const facadeTex = makeCanvasTexture('facade', '#ffffff', '#cbd5e1');
@@ -1812,28 +1975,24 @@
             const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.08, metalness: 0.9, transparent: true, opacity: 0.75 });
             const mullionMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 });
 
-            // قاعدة حجرية (Podium)
             const podiumH = 1.3;
             const podium = new THREE.Mesh(new THREE.BoxGeometry(bInfo.w + 0.7, podiumH, bInfo.d + 0.7), stoneMat);
             podium.position.y = podiumH / 2;
             podium.castShadow = true; podium.receiveShadow = true;
             grp.add(podium);
 
-            // الكتلة الرئيسية المتدرجة
             const mainH = totalH * 0.62;
             const mainBody = new THREE.Mesh(new THREE.BoxGeometry(bInfo.w, mainH, bInfo.d), stoneMat);
             mainBody.position.y = podiumH + mainH / 2;
             mainBody.castShadow = true; mainBody.receiveShadow = true;
             grp.add(mainBody);
 
-            // طوابق علوية متدرجة
             const upperH = totalH * 0.38;
             const upperBody = new THREE.Mesh(new THREE.BoxGeometry(bInfo.w * 0.74, upperH, bInfo.d * 0.74), stoneMat);
             upperBody.position.y = podiumH + mainH + upperH / 2;
             upperBody.castShadow = true;
             grp.add(upperBody);
 
-            // قبة معمارية أو تاج علوي
             if (bInfo.shape === 'dome' || cityArch === 'makkah_heritage') {
                 const dome = new THREE.Mesh(
                     new THREE.SphereGeometry(Math.min(bInfo.w, bInfo.d) * 0.32, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -1847,7 +2006,6 @@
                 grp.add(crown);
             }
 
-            // نوافذ زجاجية وأعمدة خارجية
             const rows = Math.max(2, Math.floor(mainH / 1.5));
             const cols = Math.max(3, Math.floor(bInfo.w / 1.6));
             for (let r = 0; r < rows; r++) {
@@ -1866,7 +2024,6 @@
                 grp.add(colMesh);
             });
 
-            // مظلة مدخل بارزة ولوحة تعريفية
             const canopy = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.24, 1.8), accentMat);
             canopy.position.set(0, 1.8, bInfo.d / 2 + 0.9);
             grp.add(canopy);
@@ -1884,6 +2041,7 @@
             const w = wrap.clientWidth || 1000;
             const h = wrap.clientHeight || 600;
             const city = getActiveCity();
+            const m = getCityMetrics(city);
 
             if (!renderer3D) {
                 raycaster3D = new THREE.Raycaster();
@@ -1919,6 +2077,17 @@
                 start3DLoop();
             }
 
+            // إبراز حالة الأزمة والتكدس تلقائياً في إضاءة المشهد
+            if (sunLight3D) {
+                if (m.crisisLevel === 'CRISIS_SURGE') {
+                    sunLight3D.color.setHex(0xfca5a5);
+                } else if (m.crisisLevel === 'HIGH_LOAD') {
+                    sunLight3D.color.setHex(0xfde68a);
+                } else {
+                    sunLight3D.color.setHex(0xfffbeb);
+                }
+            }
+
             while (campusExteriorGroup.children.length > 0) campusExteriorGroup.remove(campusExteriorGroup.children[0]);
             interactiveBuildingGroups = [];
             animAmbulances = [];
@@ -1926,7 +2095,6 @@
             animPedestrians = [];
             streetLampLights = [];
 
-            // 1. الأرضية الخضراء والواجهة الساحلية (للمدن الساحلية)
             const groundColor = city.archStyle === 'makkah_heritage' ? 0x86efac : 0x4ade80;
             const ground = new THREE.Mesh(
                 new THREE.BoxGeometry(92, 0.4, 72),
@@ -1945,7 +2113,6 @@
                 campusExteriorGroup.add(sea);
             }
 
-            // 2. شبكة طرق أسفلتية وأرصفة ودوار مركزي بنافورة مائية
             const asphaltTex = makeCanvasTexture('asphalt', '#1e293b', '#0f172a');
             const paverTex = makeCanvasTexture('paver', '#e2e8f0', '#94a3b8');
             const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.85 });
@@ -1978,7 +2145,6 @@
                 }
             });
 
-            // دوار مركزي بنافورة مائية
             const roundabout = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.22, 24), curbMat);
             roundabout.position.set(0, 0.11, 5.5);
             campusExteriorGroup.add(roundabout);
@@ -1992,7 +2158,6 @@
             fountainRing3D.position.set(0, 1.1, 5.5);
             campusExteriorGroup.add(fountainRing3D);
 
-            // 3. مواقف سيارات مظللة + أشجار ونخيل + أعمدة إنارة
             const lot = new THREE.Mesh(new THREE.BoxGeometry(16, 0.16, 6.5), roadMat);
             lot.position.set(0, 0.08, 21.5);
             campusExteriorGroup.add(lot);
@@ -2009,14 +2174,12 @@
                 campusExteriorGroup.add(crown);
             });
 
-            // 4. بناء جميع مباني وأراضي المدينة الـ 10
             city.buildings.forEach(b => {
                 const bGrp = createRealisticBuildingGroup(b, city.archStyle);
                 campusExteriorGroup.add(bGrp);
                 interactiveBuildingGroups.push({ info: b, group: bGrp });
             });
 
-            // 5. جسر زجاجي علوي + مهبط مروحيات + سيارات إسعاف ومركبات
             const skyBridge = new THREE.Mesh(
                 new THREE.BoxGeometry(9.0, 0.9, 1.8),
                 new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
@@ -2041,18 +2204,18 @@
             heliGroup3D.position.set(0, mainTopY + 3.5, -2);
             campusExteriorGroup.add(heliGroup3D);
 
-            // سيارات إسعاف
-            [-24, 20].forEach((startX, idx) => {
+            const ambCount = m.crisisLevel === 'CRISIS_SURGE' ? 4 : 2;
+            for (let idx = 0; idx < ambCount; idx++) {
                 const amb = new THREE.Group();
                 const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 2.1), new THREE.MeshStandardMaterial({ color: 0xffffff }));
                 body.position.y = 0.45;
                 amb.add(body);
-                const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.2, 2.14), new THREE.MeshStandardMaterial({ color: idx === 0 ? 0xef4444 : 0x0284c7 }));
+                const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.2, 2.14), new THREE.MeshStandardMaterial({ color: idx % 2 === 0 ? 0xef4444 : 0x0284c7 }));
                 stripe.position.y = 0.42;
                 amb.add(stripe);
                 campusExteriorGroup.add(amb);
-                animAmbulances.push({ mesh: amb, x: startX, z: idx === 0 ? 5.5 : -6.5, dir: idx === 0 ? 1 : -1, speed: 0.08 });
-            });
+                animAmbulances.push({ mesh: amb, x: -24 + idx * 14, z: idx % 2 === 0 ? 5.5 : -6.5, dir: idx % 2 === 0 ? 1 : -1, speed: m.crisisLevel === 'CRISIS_SURGE' ? 0.13 : 0.08 });
+            }
 
             update3DCameraPosition();
         }
@@ -2136,12 +2299,10 @@
             plate.position.y = -0.2;
             buildingInteriorGroup.add(plate);
 
-            // محطة تمريض دائرية
             const desk = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 1.1, 24), new THREE.MeshStandardMaterial({ color: 0x0f294a }));
             desk.position.set(0, 0.55, 0);
             buildingInteriorGroup.add(desk);
 
-            // أسرّة ومرضى افتراضيين داخل الطابق
             const city = getActiveCity();
             const count = Math.min(16, Math.max(6, city.patients.length + 4));
             for (let i = 0; i < count; i++) {
@@ -2166,7 +2327,7 @@
                     );
                     beacon.position.y = 1.15;
                     bedGrp.add(beacon);
-                    bedGrp.userData = { patientId: patient.id, patientTitle: patient.title };
+                    bedGrp.userData = { patientId: patient.id, patientTitle: `${patient.title} • ${getStageLabel(patient.stage)}` };
                 }
 
                 bedGrp.position.set(bx, 0, bz);
@@ -2332,6 +2493,8 @@
 
         window.addEventListener('load', () => {
             initWorldState();
+            worldCities.forEach(c => { if (c.unlocked || sandboxUnlocked) routeAndUpdateCityFlows(c); });
+            saveWorldState();
             updateGlobalHeader();
             renderPortalView();
             if ('serviceWorker' in navigator) {
