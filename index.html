@@ -32,7 +32,7 @@
         .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.08); }
         .custom-scroll::-webkit-scrollbar-thumb { background: rgba(14, 165, 233, 0.45); border-radius: 999px; }
-        #city-3d-canvas-wrap { width: 100%; height: 600px; position: relative; border-radius: 1.5rem; overflow: hidden; touch-action: none; cursor: grab; }
+        #city-3d-canvas-wrap { width: 100%; height: 620px; position: relative; border-radius: 1.5rem; overflow: hidden; touch-action: none; cursor: grab; }
         #city-3d-canvas-wrap:active { cursor: grabbing; }
         .world-pin { transition: transform 0.22s ease; cursor: pointer; }
         .world-pin:hover { transform: scale(1.18); }
@@ -425,7 +425,7 @@
                         <div class="pointer-events-none absolute bottom-3 right-3 z-10 p-2.5 rounded-2xl bg-white/92 dark:bg-slate-900/92 backdrop-blur border border-slate-200 dark:border-slate-700 text-[10px] shadow flex flex-wrap gap-3">
                             <span>🏗️ <strong>الأراضي المضيئة:</strong> انقر للتشييد الفوري</span>
                             <span>🏢 <strong>المباني المشيّدة:</strong> انقر للترقية (Lv.1–10) أو الدخول 3D</span>
-                            <span>🚑 <strong>الحركة الحية:</strong> إسعاف، مركبات، ومروحية إنقاذ</span>
+                            <span>🚑 <strong>الحركة الحية:</strong> إسعاف، مركبات، مشاة، ومروحية إنقاذ</span>
                         </div>
                     </div>
                 </div>
@@ -1344,7 +1344,6 @@
             const m = getCityMetrics(city);
             const edCap = m.edBeds;
 
-            // 1. حالات العيادة التي تحتاج تنويماً تتوجه للطوارئ أولاً
             city.patients.forEach(p => {
                 if (p.stage === 'clinic' && p.needsAdmission && Math.random() < 0.55) {
                     p.stage = 'er';
@@ -1352,14 +1351,12 @@
                 }
             });
 
-            // 2. حالات الطوارئ الحرجة أو المحتاجة لتنويم تدخل مسار التنويم عبر الطوارئ
             city.patients.forEach(p => {
                 if (p.stage === 'er' && p.needsAdmission && !p.stabilized && Math.random() < 0.45) {
                     p.stage = 'boarding';
                 }
             });
 
-            // 3. إشغال أسرة الطوارئ والتنويم وتوليد التكدس عند تجاوز الطاقة
             let occupiedEd = city.patients.filter(p => p.stage === 'er' || p.stage === 'boarding').length;
             let admittedWard = city.patients.filter(p => p.stage === 'admitted').length;
             const wardCap = Math.max(12, Math.floor(m.totalBeds * 0.72));
@@ -1723,7 +1720,6 @@
                     }
                 }
 
-                // خروج تلقائي محدود للحالات المستقرة أو المنومة لإفساح المجال وتجديد التدفق
                 if (c.patients.length > 6 && Math.random() < 0.45) {
                     const idx = c.patients.findIndex(p => p.stabilized || p.stage === 'admitted');
                     if (idx !== -1) c.patients.splice(idx, 1);
@@ -2039,7 +2035,7 @@
             const wrap = document.getElementById('city-3d-canvas-wrap');
             if (!wrap || typeof THREE === 'undefined') return;
             const w = wrap.clientWidth || 1000;
-            const h = wrap.clientHeight || 600;
+            const h = wrap.clientHeight || 620;
             const city = getActiveCity();
             const m = getCityMetrics(city);
 
@@ -2077,7 +2073,6 @@
                 start3DLoop();
             }
 
-            // إبراز حالة الأزمة والتكدس تلقائياً في إضاءة المشهد
             if (sunLight3D) {
                 if (m.crisisLevel === 'CRISIS_SURGE') {
                     sunLight3D.color.setHex(0xfca5a5);
@@ -2165,6 +2160,44 @@
             lotCanopy.position.set(0, 2.1, 21.5);
             campusExteriorGroup.add(lotCanopy);
 
+            const carPalette = [0xf8fafc, 0x38bdf8, 0xe2e8f0, 0x94a3b8];
+            for (let pIdx = 0; pIdx < 4; pIdx++) {
+                const car = new THREE.Group();
+                const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.52, 1.9), new THREE.MeshStandardMaterial({ color: carPalette[pIdx], roughness: 0.3, metalness: 0.4 }));
+                chassis.position.y = 0.34;
+                car.add(chassis);
+                const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.36, 1.05), new THREE.MeshStandardMaterial({ color: 0x0f294a, roughness: 0.1, metalness: 0.85 }));
+                cabin.position.set(0, 0.72, -0.1);
+                car.add(cabin);
+                campusExteriorGroup.add(car);
+                animCars.push({
+                    mesh: car,
+                    x: -20 + pIdx * 13,
+                    z: pIdx % 2 === 0 ? 16.5 : -6.5,
+                    dir: pIdx % 2 === 0 ? -1 : 1,
+                    speed: 0.055 + pIdx * 0.01
+                });
+            }
+
+            const pedColors = [0x0284c7, 0x0d9488, 0x475569, 0x2563eb];
+            for (let wIdx = 0; wIdx < 6; wIdx++) {
+                const ped = new THREE.Group();
+                const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.65, 10), new THREE.MeshStandardMaterial({ color: pedColors[wIdx % pedColors.length] }));
+                torso.position.y = 0.55;
+                ped.add(torso);
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+                head.position.y = 1.02;
+                ped.add(head);
+                campusExteriorGroup.add(ped);
+                animPedestrians.push({
+                    mesh: ped,
+                    x: -14 + wIdx * 5.2,
+                    z: wIdx % 2 === 0 ? 7.6 : 3.4,
+                    dir: wIdx % 2 === 0 ? 1 : -1,
+                    speed: 0.025 + (wIdx % 3) * 0.006
+                });
+            }
+
             [[-28, 14], [-28, -15], [28, 14], [28, -15], [-6, -3], [6, -3], [-8, 12], [8, 12]].forEach(([tx, tz]) => {
                 const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0x78350f }));
                 trunk.position.set(tx, 1.1, tz);
@@ -2172,6 +2205,19 @@
                 const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 1), new THREE.MeshStandardMaterial({ color: 0x15803d }));
                 crown.position.set(tx, 2.4, tz);
                 campusExteriorGroup.add(crown);
+            });
+
+            [[-18, 7.3], [-6, 7.3], [6, 7.3], [18, 7.3], [-18, -4.8], [6, -4.8], [18, -4.8]].forEach(([lx, lz]) => {
+                const lamp = new THREE.Group();
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 }));
+                pole.position.y = 1.6;
+                lamp.add(pole);
+                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+                bulb.position.y = 3.25;
+                lamp.add(bulb);
+                lamp.position.set(lx, 0, lz);
+                campusExteriorGroup.add(lamp);
+                streetLampLights.push(bulb);
             });
 
             city.buildings.forEach(b => {
@@ -2467,6 +2513,18 @@
                     if (a.x < -32) a.x = 32;
                     a.mesh.position.set(a.x, 0.14, a.z);
                 });
+                animCars.forEach(c => {
+                    c.x += c.dir * c.speed;
+                    if (c.x > 32) c.x = -32;
+                    if (c.x < -32) c.x = 32;
+                    c.mesh.position.set(c.x, 0.14, c.z);
+                });
+                animPedestrians.forEach(p => {
+                    p.x += p.dir * p.speed;
+                    if (p.x > 26) p.x = -26;
+                    if (p.x < -26) p.x = 26;
+                    p.mesh.position.set(p.x, 0.14, p.z + Math.sin(t * 4 + p.x) * 0.06);
+                });
                 renderer3D.render(scene3D, camera3D);
             }
             animate();
@@ -2485,9 +2543,9 @@
         window.addEventListener('resize', () => {
             const wrap = document.getElementById('city-3d-canvas-wrap');
             if (wrap && renderer3D && camera3D && !document.getElementById('city-workspace-shell').classList.contains('hidden')) {
-                camera3D.aspect = (wrap.clientWidth || 1000) / (wrap.clientHeight || 600);
+                camera3D.aspect = (wrap.clientWidth || 1000) / (wrap.clientHeight || 620);
                 camera3D.updateProjectionMatrix();
-                renderer3D.setSize(wrap.clientWidth || 1000, wrap.clientHeight || 600);
+                renderer3D.setSize(wrap.clientWidth || 1000, wrap.clientHeight || 620);
             }
         });
 
