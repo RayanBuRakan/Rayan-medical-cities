@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f294a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="منظومة ريان">
+    <link rel="manifest" href="./manifest.json">
+    <title>RYAN MEDICAL CITIES – منظومة ريان للمدن الطبية العالمية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        };
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Cairo', sans-serif; margin: 0; overflow-x: hidden; transition: background-color 0.25s ease, color 0.25s ease; }
+        .mono { font-family: 'JetBrains Mono', monospace; direction: ltr; display: inline-block; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.08); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(14, 165, 233, 0.45); border-radius: 999px; }
+        #city-3d-canvas-wrap { width: 100%; height: 600px; position: relative; border-radius: 1.5rem; overflow: hidden; touch-action: none; cursor: grab; }
+        #city-3d-canvas-wrap:active { cursor: grabbing; }
+        .world-pin { transition: transform 0.22s ease; cursor: pointer; }
+        .world-pin:hover { transform: scale(1.18); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- الشريط العلوي للقيادة الوطنية والعالمية الموحدة                      -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="max-w-[1920px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="openAppPortal()" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0f294a] via-sky-700 to-emerald-600 flex items-center justify-center text-white font-black text-xl shadow-md hover:scale-105 transition" title="بوابة المدن العالمية">
+                    🌍
+                </button>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-sm sm:text-base font-black text-[#0f294a] dark:text-white tracking-tight" data-ar="RYAN MEDICAL CITIES – منظومة ريان للمدن الطبية العالمية" data-en="RYAN MEDICAL CITIES – Global Smart Medical Cities">RYAN MEDICAL CITIES – منظومة ريان للمدن الطبية العالمية</h1>
+                        <span id="active-city-chip" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/40">🌐 بوابة القيادة العليا العالمية</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        <span data-ar="المدن النشطة:" data-en="Active Cities:">المدن النشطة:</span> <strong id="header-unlocked-count" class="text-sky-700 dark:text-sky-300 mono">1 / 14+</strong> •
+                        <span data-ar="بروتوكولات الطوارئ:" data-en="Protocols:">بروتوكولات الطوارئ:</span> <strong class="text-amber-600 dark:text-amber-400">Rosen's &amp; Tintinalli's</strong> •
+                        <span id="live-sim-clock" class="mono font-bold">08:00:00</span> •
+                        <span class="mono text-[10px] text-emerald-600 font-bold">دورة تلقائية: <span id="auto-cycle-countdown">10</span>ث</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="openAppPortal()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold shadow-sm">
+                    🏠 بوابة العالم
+                </button>
+                <button type="button" onclick="openSupremeCommandApp()" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-l from-[#0f294a] to-sky-700 hover:opacity-95 text-white text-xs font-extrabold shadow-sm">
+                    👑 القيادة العليا
+                </button>
+                <button type="button" id="btn-sandbox-mode" onclick="toggleSandboxMode()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-800 dark:text-amber-300 text-xs font-extrabold">
+                    🔓 الاستكشاف الحر: مغلق
+                </button>
+                <button type="button" onclick="toggleGlobalSimRun()" id="btn-sim-play" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
+                    ⏸️ إيقاف
+                </button>
+                <div class="px-2.5 py-1.5 rounded-xl bg-emerald-600/15 border border-emerald-500/40 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
+                    💰 <span id="header-national-budget" class="mono font-black">$4,800,000</span>
+                </div>
+                <button type="button" onclick="openUniversalAiModal()" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-l from-indigo-700 to-sky-600 hover:opacity-95 text-white text-xs font-extrabold shadow">
+                    🤖 المساعد الذكي AI
+                </button>
+                <button type="button" onclick="toggleLanguage()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold border border-slate-300 dark:border-slate-700">
+                    🌐 EN
+                </button>
+                <button type="button" id="btn-theme-toggle" onclick="toggleDarkMode()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold border border-slate-300 dark:border-slate-700">
+                    🌙
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- البوابة الترحيبية للتوسع التدريجي حول المملكة والخليج والعالم          -->
+    <!-- ===================================================================== -->
+    <section id="view-app-portal" class="max-w-[1920px] w-full mx-auto p-3 sm:p-6 space-y-5">
+        <div class="p-6 rounded-3xl bg-gradient-to-l from-[#0f294a] via-sky-950 to-emerald-950 text-white border border-sky-400/30 shadow-xl space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="space-y-1.5 max-w-3xl">
+                    <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black">منظومة المدن الطبية الذكية والتوسع العالمي (KSA • GCC • WORLD)</span>
+                    <h2 class="text-xl sm:text-3xl font-black text-white">مرحباً بك في منظومة ريان للمدن الطبية العالمية</h2>
+                    <p class="text-xs sm:text-sm text-sky-100/90 leading-relaxed">
+                        ابدأ بتأسيس وتطوير <strong>مدينة مكة المكرمة الطبية</strong> وبناء مراكزها التخصصية التفاعلية حسب الميزانية والدخل، ثم افتح مدن المملكة (جدة، المدينة، الرياض، الدمام)، وتوسع إلى دول الخليج والعواصم الطبية العالمية (القاهرة، إسطنبول، لندن، نيويورك، طوكيو، سنغافورة) أو أنشئ عدداً لا نهائياً من المدن الطبية في أي قارة.
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="openCreateInfiniteCityModal()" class="px-4 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg">
+                        ➕ تأسيس مدينة طبية عالمية جديدة (لا نهائي)
+                    </button>
+                    <button type="button" onclick="openSupremeCommandApp()" class="px-4 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black shadow-lg">
+                        👑 مركز القيادة العليا والخريطة العالمية
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط الإحصائيات العالمية الشاملة -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+                <div class="p-3 rounded-2xl bg-white/10 backdrop-blur border border-white/15">
+                    <div class="text-[10px] text-sky-200 font-bold">المدن المفتوحة</div>
+                    <div id="portal-sum-cities" class="text-xl font-black text-amber-300 mono mt-0.5">1</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white/10 backdrop-blur border border-white/15">
+                    <div class="text-[10px] text-sky-200 font-bold">المباني المشيّدة</div>
+                    <div id="portal-sum-buildings" class="text-xl font-black text-white mono mt-0.5">0</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white/10 backdrop-blur border border-white/15">
+                    <div class="text-[10px] text-sky-200 font-bold">السعة السريرية</div>
+                    <div id="portal-sum-beds" class="text-xl font-black text-emerald-300 mono mt-0.5">0</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white/10 backdrop-blur border border-white/15">
+                    <div class="text-[10px] text-sky-200 font-bold">المرضى المحاكون</div>
+                    <div id="portal-sum-patients" class="text-xl font-black text-sky-300 mono mt-0.5">0</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white/10 backdrop-blur border border-white/15">
+                    <div class="text-[10px] text-sky-200 font-bold">الحالات الحرجة</div>
+                    <div id="portal-sum-critical" class="text-xl font-black text-rose-300 mono mt-0.5">0</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white/10 backdrop-blur border border-white/15">
+                    <div class="text-[10px] text-sky-200 font-bold">الكادر الصحي</div>
+                    <div id="portal-sum-staff" class="text-xl font-black text-indigo-300 mono mt-0.5">0</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white/10 backdrop-blur border border-white/15">
+                    <div class="text-[10px] text-sky-200 font-bold">صافي الدورة / 10ث</div>
+                    <div id="portal-sum-net" class="text-base font-black text-emerald-300 mono mt-1">+$0</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white/10 backdrop-blur border border-white/15">
+                    <div class="text-[10px] text-sky-200 font-bold">الخزينة العالمية</div>
+                    <div id="portal-sum-budget" class="text-base font-black text-amber-300 mono mt-1">$4.80M</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- تصفية المدن حسب النطاق الجغرافي -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h3 class="text-base font-black text-[#0f294a] dark:text-white">🌐 شبكة المدن الطبية الذكية (المملكة العربية السعودية، الخليج العربي، والعالم)</h3>
+                <p class="text-xs text-slate-500">طوّر مبانيك واجمع العوائد لفتح المدن التالية تلقائياً، أو فعّل «الاستكشاف الحر» لفتح جميع المدن فوراً</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="setPortalRegionFilter('all')" class="px-3 py-1.5 rounded-xl bg-[#0f294a] text-white text-xs font-extrabold">الكل</button>
+                <button type="button" onclick="setPortalRegionFilter('KSA')" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">🇸🇦 المملكة العربية السعودية</button>
+                <button type="button" onclick="setPortalRegionFilter('GCC')" class="px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 text-xs font-extrabold">🌴 دول الخليج العربي</button>
+                <button type="button" onclick="setPortalRegionFilter('WORLD')" class="px-3 py-1.5 rounded-xl bg-purple-500/15 text-purple-700 dark:text-purple-300 text-xs font-extrabold">🌍 العواصم الطبية العالمية</button>
+            </div>
+        </div>
+
+        <div id="portal-apps-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- تطبيق القيادة العليا الموحد (الخريطة العالمية + الإخلاء الجوي + المقارنة) -->
+    <!-- ===================================================================== -->
+    <section id="view-national-command" class="hidden max-w-[1920px] w-full mx-auto p-3 sm:p-5 space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black">SUPREME GLOBAL COMMAND CENTER</span>
+                    <h2 class="text-base sm:text-xl font-black text-[#0f294a] dark:text-white mt-1">👑 مركز القيادة العليا الموحد للمدن الطبية حول العالم</h2>
+                    <p class="text-xs text-slate-500">مراقبة حية للمدن المفتوحة حول العالم، تحويل الدعم المالي والإمدادات الطبية، وتنسيق الإخلاء الجوي الدولي</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="openCreateInfiniteCityModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow">
+                        ➕ تأسيس مدينة عالمية جديدة
+                    </button>
+                    <button type="button" onclick="openAppPortal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold shadow">
+                        🏠 العودة لبوابة المدن
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- خريطة العالم التفاعلية -->
+                <div class="lg:col-span-7 p-4 rounded-3xl bg-gradient-to-br from-[#071527] via-[#0f294a] to-sky-950 text-white border border-sky-500/30 relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-black text-sky-300">🌍 خريطة الانتشار العالمي لمدن ريان الطبية وممرات الإخلاء الجوي</span>
+                        <span class="text-[10px] text-emerald-300 font-bold">● انقر على أي مدينة للدخول لعالمها 3D</span>
+                    </div>
+                    <svg id="world-network-svg" viewBox="0 0 800 380" class="w-full h-72 sm:h-80 select-none"></svg>
+                </div>
+
+                <!-- جسر الدعم المالي والإمداد العابر للقارات -->
+                <div class="lg:col-span-5 space-y-3">
+                    <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/40 space-y-2.5">
+                        <div class="text-xs font-black text-amber-800 dark:text-amber-300">💸 تحويل ميزانية أو إمدادات طبية بين مدن العالم</div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="nat-from-city" class="bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold"></select>
+                            <select id="nat-to-city" class="bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold"></select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="transferNationalBudget(1000000)" class="py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold shadow">
+                                💸 تحويل $1,000,000
+                            </button>
+                            <button type="button" onclick="executeCrossCitySupplyAirlift()" class="py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow">
+                                ✈️ جسر إمداد طبي (دم + تعقيم)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                        <div class="text-xs font-black text-[#0f294a] dark:text-sky-300">📜 سجل العمليات الاستراتيجية العالمية</div>
+                        <div id="supreme-command-log" class="space-y-1.5 max-h-40 overflow-y-auto custom-scroll text-[11px]"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- جدول المقارنة اللحظية لجميع المدن -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-right text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                            <th class="p-2.5 rounded-r-xl">المدينة الطبية</th>
+                            <th class="p-2.5">الدولة / النطاق</th>
+                            <th class="p-2.5">الحالة</th>
+                            <th class="p-2.5">المباني المشيّدة</th>
+                            <th class="p-2.5">الأسرة (مشغول/متاح)</th>
+                            <th class="p-2.5">الكادر</th>
+                            <th class="p-2.5">صافي الدورة</th>
+                            <th class="p-2.5">الميزانية</th>
+                            <th class="p-2.5 rounded-l-xl">إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="national-comparison-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- مساحة العمل المستقلة لكل مدينة طبية ثلاثية الأبعاد                    -->
+    <!-- ===================================================================== -->
+    <div id="city-workspace-shell" class="hidden max-w-[1920px] w-full mx-auto flex-1 flex relative">
+        <aside class="hidden lg:flex flex-col w-72 shrink-0 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-3.5 space-y-3 z-30">
+            <div class="p-3 rounded-2xl bg-gradient-to-br from-[#0f294a] to-sky-900 text-white space-y-1 shadow">
+                <div id="sb-city-region" class="text-[10px] uppercase tracking-wider text-amber-300 font-black">🇸🇦 المملكة العربية السعودية</div>
+                <div id="sb-city-name" class="text-sm font-black">مدينة مكة المكرمة الطبية</div>
+                <div class="flex items-center justify-between text-[11px] text-sky-100 pt-1">
+                    <span>الميزانية: <strong id="sb-city-budget" class="mono text-emerald-300">$4.80M</strong></span>
+                    <span>المباني: <strong id="sb-city-bld-count" class="mono text-amber-300">3/10</strong></span>
+                </div>
+            </div>
+
+            <nav class="space-y-1">
+                <button type="button" onclick="navigateCityTab('overview3d')" id="ctab-overview3d" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-extrabold bg-[#0f294a] text-white shadow">
+                    <span>🏙️ الحرم الطبي 3D والبناء التفاعلي</span>
+                </button>
+                <button type="button" onclick="navigateCityTab('patients')" id="ctab-patients" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <span>🩺 الحالات السريرية (Rosen's &amp; Tintinalli's)</span>
+                    <span id="sb-patients-pill" class="mono text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600">0</span>
+                </button>
+                <button type="button" onclick="navigateCityTab('staff')" id="ctab-staff" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <span>👨‍⚕️ الكادر الطبي والتوظيف AI</span>
+                    <span id="sb-staff-pill" class="mono text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-600">0</span>
+                </button>
+                <button type="button" onclick="navigateCityTab('supplies')" id="ctab-supplies" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <span>🩸 الإمداد وبنك الدم والعمليات</span>
+                </button>
+                <button type="button" onclick="navigateCityTab('upgrades')" id="ctab-upgrades" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-amber-800 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30">
+                    <span>🏗️ تطوير المباني والتجهيزات (Lv.1-10)</span>
+                </button>
+                <button type="button" onclick="navigateCityTab('finance')" id="ctab-finance" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <span>💰 السجل المالي والدخل التلقائي</span>
+                </button>
+            </nav>
+
+            <!-- قائمة مباني المدينة وأراضي البناء التفاعلية -->
+            <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-black text-[#0f294a] dark:text-sky-300">🏛️ مباني وأراضي المدينة</span>
+                    <button type="button" onclick="resetCity3DCamera()" class="text-[10px] font-bold text-sky-600 hover:underline">نظرة عامة</button>
+                </div>
+                <div id="sb-city-buildings-list" class="max-h-52 overflow-y-auto custom-scroll space-y-1 pr-0.5"></div>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-3 sm:p-5 space-y-4 overflow-x-hidden">
+            <!-- شريط التنقل للجوال -->
+            <div class="flex lg:hidden flex-wrap gap-1.5">
+                <button type="button" onclick="navigateCityTab('overview3d')" class="px-2.5 py-1.5 rounded-xl bg-[#0f294a] text-white text-xs font-bold">🏙️ 3D</button>
+                <button type="button" onclick="navigateCityTab('patients')" class="px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">🩺 الحالات</button>
+                <button type="button" onclick="navigateCityTab('staff')" class="px-2.5 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold">👨‍⚕️ الكادر</button>
+                <button type="button" onclick="navigateCityTab('supplies')" class="px-2.5 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-bold">🩸 الإمداد</button>
+                <button type="button" onclick="navigateCityTab('upgrades')" class="px-2.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">🏗️ التطوير</button>
+                <button type="button" onclick="navigateCityTab('finance')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">💰 المالية</button>
+            </div>
+
+            <!-- بطاقات مؤشرات المدينة النشطة -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-[#0f294a]">
+                    <div class="text-[10px] text-slate-500 font-bold">المباني المشيّدة</div>
+                    <div id="ckpi-buildings" class="text-lg font-black text-[#0f294a] dark:text-white mono">3/10</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-emerald-500">
+                    <div class="text-[10px] text-slate-500 font-bold">السعة السريرية</div>
+                    <div id="ckpi-beds" class="text-lg font-black text-emerald-600 mono">180</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-sky-500">
+                    <div class="text-[10px] text-slate-500 font-bold">المرضى الحاليون</div>
+                    <div id="ckpi-patients" class="text-lg font-black text-sky-600 mono">0</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-rose-500">
+                    <div class="text-[10px] text-slate-500 font-bold">حالات حرجة</div>
+                    <div id="ckpi-critical" class="text-lg font-black text-rose-600 mono">0</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-indigo-500">
+                    <div class="text-[10px] text-slate-500 font-bold">الكادر المناوب</div>
+                    <div id="ckpi-staff" class="text-lg font-black text-indigo-600 mono">0</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-amber-500">
+                    <div class="text-[10px] text-slate-500 font-bold">اعتماد JCI</div>
+                    <div id="ckpi-jci" class="text-lg font-black text-amber-600 mono">94%</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-teal-500">
+                    <div class="text-[10px] text-slate-500 font-bold">صافي الدورة / 10ث</div>
+                    <div id="ckpi-net" class="text-sm font-black text-teal-600 mono mt-0.5">+$0</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 border-r-4 border-r-purple-500">
+                    <div class="text-[10px] text-slate-500 font-bold">ميزانية المدينة</div>
+                    <div id="ckpi-budget" class="text-sm font-black text-purple-600 mono mt-0.5">$4.80M</div>
+                </div>
+            </div>
+
+            <!-- التبويب 1: الحرم الطبي ثلاثي الأبعاد الواقعي والبناء التفاعلي -->
+            <div id="city-panel-overview3d" class="space-y-3">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 id="c3d-title" class="text-sm sm:text-base font-black text-[#0f294a] dark:text-white">🏙️ الحرم الطبي الذكي ثلاثي الأبعاد</h3>
+                            <p id="c3d-subtitle" class="text-xs text-slate-500">انقر على أي مبنى مشيّد لترقيته (Lv.1–10) أو استكشاف طوابقه، أو انقر على أي أرض إنشائية لبناء مركز جديد</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" id="btn-exit-interior" onclick="exitBuildingInterior()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow">
+                                🔙 العودة للحرم الطبي الخارجي
+                            </button>
+                            <button type="button" onclick="spawnClinicalCaseForActiveCity(true)" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow">
+                                🚑 استقبال حالة طارئة (Rosen's/Tintinalli's)
+                            </button>
+                            <button type="button" onclick="setCityMood('day')" class="px-2 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 text-xs font-bold">☀️ نهار</button>
+                            <button type="button" onclick="setCityMood('sunset')" class="px-2 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold">🌅 غروب</button>
+                            <button type="button" onclick="setCityMood('night')" class="px-2 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold">🌃 ليل</button>
+                            <button type="button" onclick="resetCity3DCamera()" class="px-2.5 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">🎥 نظرة عامة</button>
+                        </div>
+                    </div>
+
+                    <div id="city-3d-canvas-wrap" class="border border-slate-200 dark:border-slate-800">
+                        <!-- شارة تشخيصية علوية -->
+                        <div class="pointer-events-none absolute top-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-slate-950/85 text-white border border-sky-400/40 text-[11px] font-bold backdrop-blur flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span id="c3d-telemetry-chip">حرم طبي ذكي • شوارع ومواقف وحدائق وجسور إسعاف</span>
+                        </div>
+
+                        <!-- بطاقة التمرير العائمة -->
+                        <div id="c3d-hover-card" class="hidden pointer-events-none absolute top-3 left-3 z-20 p-3 rounded-2xl bg-white/95 dark:bg-slate-900/95 border-2 border-sky-500 shadow-xl max-w-xs">
+                            <div id="c3d-hc-title" class="text-xs font-black text-[#0f294a] dark:text-white"></div>
+                            <div id="c3d-hc-sub" class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5"></div>
+                            <div id="c3d-hc-hint" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-1"></div>
+                        </div>
+
+                        <!-- بطاقة المبنى / الأرض الإنشائية عند النقر -->
+                        <div id="c3d-building-card" class="hidden absolute top-14 left-3 z-30 p-4 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur border-2 border-emerald-500 shadow-2xl w-80 space-y-2.5">
+                            <div class="flex items-start justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+                                <div>
+                                    <span id="cbc-badge" class="mono text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">BLD-01</span>
+                                    <h4 id="cbc-name" class="text-sm font-black text-[#0f294a] dark:text-white mt-1">اسم المبنى</h4>
+                                    <p id="cbc-desc" class="text-[11px] text-slate-500 mt-0.5">الوصف</p>
+                                </div>
+                                <button type="button" onclick="document.getElementById('c3d-building-card').classList.add('hidden')" class="text-xs font-bold text-slate-400 hover:text-rose-500">✕</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                                <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <div class="text-[10px] text-slate-400">المستوى المعماري</div>
+                                    <div id="cbc-level" class="mono font-black text-amber-600">غير مشيّد</div>
+                                </div>
+                                <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <div class="text-[10px] text-slate-400">السعة والعائد</div>
+                                    <div id="cbc-yield" class="mono font-black text-emerald-600">+0 سرير</div>
+                                </div>
+                            </div>
+                            <div class="flex flex-col gap-1.5">
+                                <button type="button" id="cbc-build-upgrade-btn" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow">
+                                    🏗️ تشييد المبنى الآن
+                                </button>
+                                <button type="button" id="cbc-enter-interior-btn" class="hidden w-full py-2 rounded-xl bg-[#0f294a] hover:bg-sky-900 text-white text-xs font-extrabold shadow">
+                                    🚪 الدخول إلى طوابق المبنى والمرضى 3D
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- لوحة الطوابق الداخلية عند الدخول إلى مبنى -->
+                        <div id="c3d-interior-hud" class="hidden absolute top-14 right-3 z-20 p-3.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-sky-500/50 shadow-xl w-64 space-y-2 backdrop-blur">
+                            <div id="cih-title" class="text-xs font-black text-[#0f294a] dark:text-white">طوابق المبنى</div>
+                            <div class="grid grid-cols-3 gap-1">
+                                <button type="button" onclick="switchInteriorFloor(1)" id="ifloor-btn-1" class="py-1 rounded-lg bg-sky-600 text-white text-[10px] font-extrabold">ط1: الطوارئ</button>
+                                <button type="button" onclick="switchInteriorFloor(2)" id="ifloor-btn-2" class="py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-[10px] font-extrabold">ط2: العمليات</button>
+                                <button type="button" onclick="switchInteriorFloor(3)" id="ifloor-btn-3" class="py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-[10px] font-extrabold">ط3: التنويم</button>
+                            </div>
+                            <p class="text-[10px] text-slate-500">انقر على أي مريض داخل الطابق لفتح ملفه الطبي الإلكتروني (Virtual EMR).</p>
+                        </div>
+
+                        <!-- دليل الخريطة السفلي -->
+                        <div class="pointer-events-none absolute bottom-3 right-3 z-10 p-2.5 rounded-2xl bg-white/92 dark:bg-slate-900/92 backdrop-blur border border-slate-200 dark:border-slate-700 text-[10px] shadow flex flex-wrap gap-3">
+                            <span>🏗️ <strong>الأراضي المضيئة:</strong> انقر للتشييد الفوري</span>
+                            <span>🏢 <strong>المباني المشيّدة:</strong> انقر للترقية (Lv.1–10) أو الدخول 3D</span>
+                            <span>🚑 <strong>الحركة الحية:</strong> إسعاف، مركبات، ومروحية إنقاذ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- التبويب 2: الحالات السريرية وبروتوكولات Rosen's & Tintinalli's -->
+            <div id="city-panel-patients" class="hidden space-y-3">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-black text-[#0f294a] dark:text-white">🩺 سجل الحالات السريرية الافتراضية (Rosen's 10th Ed. &amp; Tintinalli's 9th Ed.)</h3>
+                            <p class="text-xs text-slate-500">جميع الحالات افتراضية لأغراض المحاكاة التدريبية المبنية على مراجع طب الطوارئ المعتمدة</p>
+                        </div>
+                        <button type="button" onclick="spawnClinicalCaseForActiveCity(true)" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow">
+                            ➕ توليد حالة طوارئ جديدة
+                        </button>
+                    </div>
+                    <div id="city-patients-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+            </div>
+
+            <!-- التبويب 3: الكادر الطبي المستقل والتوظيف الفردي والجماعي عبر AI -->
+            <div id="city-panel-staff" class="hidden space-y-3">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-black text-[#0f294a] dark:text-white">👨‍⚕️ إدارة الكادر الطبي المستقل للمدينة</h3>
+                            <p class="text-xs text-slate-500">توظيف فردي أو جماعي وإراحة الكوادر أو إنهاء العقود للتحكم الدقيق في مصروفات الرواتب</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="batchHireStaffForCity(3)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">➕ توظيف جماعي (3 كوادر)</button>
+                            <button type="button" onclick="restAllStaffInCity()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold">☕ إراحة جميع الكوادر</button>
+                            <button type="button" onclick="batchTerminateSurplusStaff(2)" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold">🛑 تقليص 2 عقد</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                        <input id="new-staff-name" type="text" placeholder="اسم الطبيب أو الممرض..." class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs">
+                        <input id="new-staff-role" type="text" placeholder="التخصص (مثال: استشاري طوارئ)" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs">
+                        <input id="new-staff-salary" type="number" value="25000" step="5000" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs mono font-bold">
+                        <button type="button" onclick="hireSingleStaffFromForm()" class="py-2 rounded-xl bg-[#0f294a] hover:bg-sky-900 text-white text-xs font-extrabold">✓ توقيع العقد</button>
+                    </div>
+
+                    <div id="city-staff-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                </div>
+            </div>
+
+            <!-- التبويب 4: سلاسل الإمداد وبنك الدم والتعقيم والأكسجين -->
+            <div id="city-panel-supplies" class="hidden space-y-3">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div>
+                        <h3 class="text-base font-black text-[#0f294a] dark:text-white">🩸 سلاسل الإمداد الطبية الحيوية وبنك الدم والتعقيم</h3>
+                        <p class="text-xs text-slate-500">تُستهلك الوحدات تلقائياً عند استقبال الحالات الحرجة والعمليات الجراحية</p>
+                    </div>
+                    <div id="city-supplies-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                </div>
+            </div>
+
+            <!-- التبويب 5: تطوير المباني والتجهيزات (Lv.1 – Lv.10) -->
+            <div id="city-panel-upgrades" class="hidden space-y-3">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div>
+                        <h3 class="text-base font-black text-[#0f294a] dark:text-white">🏗️ تشييد وتطوير مباني المدينة التخصصية (المستوى 1 إلى المستوى 10)</h3>
+                        <p class="text-xs text-slate-500">كل ترقية ترفع ارتفاع المبنى في الخريطة ثلاثية الأبعاد، وتزيد السعة السريرية والعائد المالي الدوري</p>
+                    </div>
+                    <div id="city-buildings-upgrade-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+            </div>
+
+            <!-- التبويب 6: السجل المالي والدخل والمصروفات التلقائية -->
+            <div id="city-panel-finance" class="hidden space-y-3">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-black text-[#0f294a] dark:text-white">💰 السجل المالي للمدينة (تحصيل ومصروفات تلقائية كل 10 ثوانٍ)</h3>
+                            <p class="text-xs text-slate-500">يتجدد تلقائياً بناءً على إشغال الأسرة ورواتب الكادر ومستوى التجهيزات</p>
+                        </div>
+                        <button type="button" onclick="runGlobalFinancialTick(true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow">
+                            ⚡ تحصيل دورة مالية فورية
+                        </button>
+                    </div>
+                    <div id="city-ledger-list" class="space-y-2 max-h-96 overflow-y-auto custom-scroll"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- نافذة الملف الطبي الإلكتروني الافتراضي (Virtual EMR Modal)             -->
+    <!-- ===================================================================== -->
+    <div id="emr-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-5 border-2 border-sky-500/50 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="emr-id" class="mono text-xs font-black px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600">PT-101</span>
+                        <span id="emr-source" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300">Rosen's Emergency Medicine</span>
+                    </div>
+                    <h3 id="emr-title" class="text-base sm:text-lg font-black text-[#0f294a] dark:text-white mt-1">التشخيص السريري</h3>
+                    <p id="emr-meta" class="text-xs text-slate-500">مريض افتراضي • القسم • وقت الوصول</p>
+                </div>
+                <button type="button" onclick="document.getElementById('emr-modal').classList.add('hidden')" class="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">✕ إغلاق</button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <div class="text-[10px] text-slate-400 font-bold">النبض HR</div>
+                    <div id="emr-hr" class="mono text-sm font-black text-rose-600 mt-0.5">118 bpm</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <div class="text-[10px] text-slate-400 font-bold">الضغط BP</div>
+                    <div id="emr-bp" class="mono text-sm font-black text-amber-600 mt-0.5">90/58</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <div class="text-[10px] text-slate-400 font-bold">الأكسجين SpO2</div>
+                    <div id="emr-spo2" class="mono text-sm font-black text-sky-600 mt-0.5">91%</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <div class="text-[10px] text-slate-400 font-bold">الحرارة Temp</div>
+                    <div id="emr-temp" class="mono text-sm font-black text-emerald-600 mt-0.5">37.2°C</div>
+                </div>
+            </div>
+
+            <div class="space-y-2 text-xs">
+                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <strong class="text-sky-700 dark:text-sky-300">🧪 الفحوصات المخبرية:</strong> <span id="emr-labs"></span>
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <strong class="text-purple-700 dark:text-purple-300">🩻 الأشعة والتصوير:</strong> <span id="emr-imaging"></span>
+                </div>
+                <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
+                    <strong class="text-emerald-800 dark:text-emerald-300">📋 البروتوكول العلاجي المعتمد:</strong> <span id="emr-protocol"></span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <span class="text-[11px] text-slate-400">* بيانات محاكاة تدريبية افتراضية بالكامل</span>
+                <div class="flex gap-2">
+                    <button type="button" onclick="stabilizeActiveEmrPatient()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow">
+                        💉 تنفيذ البروتوكول واستقرار الحالة
+                    </button>
+                    <button type="button" onclick="dischargeActiveEmrPatient()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow">
+                        ✅ خروج معافى وتحصيل العائد
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- نافذة تأسيس مدينة طبية عالمية جديدة (توسع لا نهائي)                    -->
+    <!-- ===================================================================== -->
+    <div id="infinite-city-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-5 border-2 border-emerald-500/50 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                <h3 class="text-base font-black text-[#0f294a] dark:text-white">🌍 تأسيس مدينة طبية عالمية جديدة (توسع لا نهائي)</h3>
+                <button type="button" onclick="document.getElementById('infinite-city-modal').classList.add('hidden')" class="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">✕</button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-bold mb-1">اسم المدينة الطبية</label>
+                    <input id="inf-city-name" type="text" placeholder="مثال: مدينة ريان الطبية – باريس / كوالالمبور / أبها" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold mb-1">الدولة</label>
+                        <input id="inf-city-country" type="text" placeholder="مثال: فرنسا / السعودية / الإمارات" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">النطاق / القارة</label>
+                        <select id="inf-city-region" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold">
+                            <option value="KSA">🇸🇦 المملكة العربية السعودية</option>
+                            <option value="GCC">🌴 دول الخليج العربي</option>
+                            <option value="WORLD">🌍 دول العالم والقارات</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold mb-1">الطراز المعماري والبيئي</label>
+                    <select id="inf-city-arch" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold">
+                        <option value="makkah_heritage">عمارة سعودية معاصرة وأقواس حجرية</option>
+                        <option value="coastal_wave">عمارة ساحلية زجاجية موجية حديثة</option>
+                        <option value="metropolitan_skyline">أبراج طبية مستقبلية وجسور معلقة</option>
+                        <option value="serene_courtyard">أفنية حدائقية هادئة وممرات مفتوحة</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+                <span class="mono text-xs font-black text-emerald-600">تكلفة التأسيس: $3,500,000</span>
+                <button type="button" onclick="createInfiniteWorldCity()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow">
+                    🚀 تأسيس المدينة وربطها بالعالم
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- نافذة المساعد التنفيذي الذكي الشامل (Universal AI Copilot)             -->
+    <!-- ===================================================================== -->
+    <div id="universal-ai-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-5 border-2 border-indigo-500/50 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black">AUTONOMOUS EXECUTIVE AI COPILOT</span>
+                    <h3 class="text-base font-black text-[#0f294a] dark:text-white mt-1">🤖 المساعد التنفيذي الذكي لمنظومة المدن الطبية العالمية</h3>
+                </div>
+                <button type="button" onclick="document.getElementById('universal-ai-modal').classList.add('hidden')" class="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">✕ إغلاق</button>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="runUniversalAiPrompt('ابنِ وطور مباني مكة وتعاقد مع 3 أطباء')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">🏗️ بناء وتطوير وتوظيف</button>
+                <button type="button" onclick="runUniversalAiPrompt('افتح مدينة جدة الطبية')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[11px] font-bold">🌊 فتح مدينة جدة</button>
+                <button type="button" onclick="runUniversalAiPrompt('استقبل حالة طوارئ من كتاب روزن')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[11px] font-bold">🚑 حالة طوارئ Rosen's</button>
+                <button type="button" onclick="runUniversalAiPrompt('تحسين تلقائي شامل للمنظومة')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[11px] font-bold">⚡ تحسين تلقائي ذكي</button>
+            </div>
+
+            <div class="flex gap-2">
+                <input id="ai-command-input" type="text" onkeydown="if(event.key==='Enter') executeUniversalAiInput()" placeholder="اكتب أي أمر تنفيذي (مثال: افتح الرياض، ابنِ مركز القلب، وظف 4 كوادر، إراحة الكوادر)..." class="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs">
+                <button type="button" onclick="executeUniversalAiInput()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow">تنفيذ</button>
+            </div>
+
+            <div id="ai-execution-log" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 max-h-56 overflow-y-auto custom-scroll space-y-2 text-xs">
+                <div class="text-slate-500">جاهز لتنفيذ جميع الأوامر المعمارية والطبية والمالية والتوسع العالمي فوراً.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. قاعدة بيانات البروتوكولات السريرية (Rosen's 10th Ed. & Tintinalli's 9th Ed.)
+        // =========================================================================
+        const CLINICAL_PROTOCOLS_DB = [
+            {
+                id: 'ROSEN-HEAT', source: "Rosen's Emergency Medicine (10th Ed.) – Ch. 134",
+                title: 'ضربة الشمس الإجهادية الحادة (Exertional Heatstroke)',
+                dept: 'الطوارئ والإجهاد الحراري', acuity: 'ESI-1 (حرج)',
+                hr: '142 bpm', bp: '84/50', spo2: '93%', temp: '41.4°C',
+                labs: 'CPK: 4,800 U/L • Cr: 2.1 mg/dL • Na+: 131 mEq/L • Lactate: 4.6 mmol/L',
+                imaging: 'CXR: صافي — استبعاد الوذمة الرئوية العصبية',
+                protocol: 'التبريد التبخيري الفوري (Evaporative Cooling) + محاليل وريدية باردة متوازنة ومراقبة وظائف الكلى.',
+                payout: 48000, cities: ['makkah', 'madinah', 'all']
+            },
+            {
+                id: 'TINT-STEMI', source: "Tintinalli's Emergency Medicine (9th Ed.) – Ch. 49",
+                title: 'احتشاء عضلة القلب الأمامي الحاد (Anterior STEMI)',
+                dept: 'القلب والقسطرة التداخلية', acuity: 'ESI-1 (حرج)',
+                hr: '116 bpm', bp: '88/54', spo2: '91%', temp: '36.9°C',
+                labs: 'hs-Troponin I: 1,420 ng/L • BNP: 640 pg/mL • K+: 4.1 mEq/L',
+                imaging: '12-Lead ECG: ارتفاع ST في V1–V4 • Echo: نقص حركية الجدار الأمامي',
+                protocol: 'تفعيل كود القسطرة القلبية الفورية (Door-to-Balloon < 90 min) + الأسبرين وتيكاجريلور والهيبارين.',
+                payout: 95000, cities: ['riyadh', 'jeddah', 'makkah', 'all']
+            },
+            {
+                id: 'ROSEN-STROKE', source: "Rosen's Emergency Medicine (10th Ed.) – Ch. 91",
+                title: 'سكتة دماغية إقفارية حادة (Acute Ischemic Stroke – MCA)',
+                dept: 'المخ والأعصاب والسكتات', acuity: 'ESI-1 (حرج)',
+                hr: '94 bpm', bp: '176/98', spo2: '96%', temp: '37.0°C',
+                labs: 'Glucose: 118 mg/dL • INR: 1.0 • Platelets: 245k',
+                imaging: 'Non-Contrast Brain CT: لا يوجد نزيف • CTA: انسداد الشريان الدماغي الأوسط الأيمن',
+                protocol: 'إعطاء مذيب الجلطات الوريدي (Alteplase tPA) خلال النافذة الذهبية والتحضير للاستئصال الميكانيكي للخثرة.',
+                payout: 88000, cities: ['madinah', 'riyadh', 'all']
+            },
+            {
+                id: 'TINT-CHEM', source: "Tintinalli's Emergency Medicine (9th Ed.) – Ch. 201",
+                title: 'استنشاق غاز كبريتيد الهيدروجين وحروق كيميائية (Industrial H2S Exposure)',
+                dept: 'السموم والحروق الصناعية', acuity: 'ESI-1 (حرج)',
+                hr: '134 bpm', bp: '86/52', spo2: '87%', temp: '37.3°C',
+                labs: 'ABG: pH 7.21 • Lactate: 6.8 mmol/L • MetHb: 3.2%',
+                imaging: 'Chest CT: ارتشاح رئوي كيميائي ثنائي الجانب',
+                protocol: 'إزالة التلوث الفورية + أكسجين عالي التدفق 100% + هيدروكسوكوبالامين ودعم مجرى الهواء.',
+                payout: 82000, cities: ['dammam', 'all']
+            },
+            {
+                id: 'ROSEN-SEPSIS', source: "Rosen's Emergency Medicine (10th Ed.) – Ch. 6",
+                title: 'صدمة إنتانية حادة (Septic Shock – Hour-1 Bundle)',
+                dept: 'العناية المركزة ICU', acuity: 'ESI-1 (حرج)',
+                hr: '128 bpm', bp: '78/46', spo2: '90%', temp: '39.3°C',
+                labs: 'WBC: 21.4k • Procalcitonin: 14.5 ng/mL • Lactate: 5.2 mmol/L',
+                imaging: 'Bedside POCUS: وريد أجوف سفلي منخمص (IVC Collapsible > 50%)',
+                protocol: 'تطبيق حزمة الساعة الأولى: مزارع الدم، مضادات حيوية واسعة الطيف، 30 مل/كجم سوائل، ونورإبينفرين.',
+                payout: 74000, cities: ['all']
+            },
+            {
+                id: 'TINT-TRAUMA', source: "Tintinalli's Emergency Medicine (9th Ed.) – Ch. 254",
+                title: 'إصابات متعددة واسترواح صدري ضاغط (Polytrauma & Tension Pneumothorax)',
+                dept: 'الطوارئ والإصابات', acuity: 'ESI-1 (حرج)',
+                hr: '138 bpm', bp: '80/48', spo2: '86%', temp: '36.4°C',
+                labs: 'Hb: 8.6 g/dL • Base Deficit: -8 • Type & Crossmatch: 4 Units O-',
+                imaging: 'eFAST Ultrasound: غياب انزلاق الرئة الأيمن + سائل حر في حوض موريسون',
+                protocol: 'تفريغ الضغط الصدري الفوري + أنبوب صدري + تفعيل بروتوكول نقل الدم الكتلي (MTP 1:1:1).',
+                payout: 90000, cities: ['jeddah', 'riyadh', 'dammam', 'all']
+            },
+            {
+                id: 'ROSEN-DKA', source: "Rosen's Emergency Medicine (10th Ed.) – Ch. 113",
+                title: 'الحماض الكيتوني السكري الشديد (Severe Diabetic Ketoacidosis)',
+                dept: 'الباطنية والعناية الحرجة', acuity: 'ESI-2 (عاجل)',
+                hr: '114 bpm', bp: '102/64', spo2: '98%', temp: '37.1°C',
+                labs: 'Glucose: 490 mg/dL • pH: 7.12 • HCO3: 9 mEq/L • K+: 3.8 mEq/L',
+                imaging: 'ECG: موجات T طبيعية — جاهز لتعويض البوتاسيوم والأنسولين',
+                protocol: 'تعويض السوائل الوريدية + ضبط البوتاسيوم ثم تسريب الأنسولين الوريدي المستمر ومراقبة الفجوة الأنيونية.',
+                payout: 42000, cities: ['all']
+            },
+            {
+                id: 'TINT-AORTA', source: "Tintinalli's Emergency Medicine (9th Ed.) – Ch. 59",
+                title: 'تسلخ الأبهر الصاعد الحاد (Stanford Type A Aortic Dissection)',
+                dept: 'جراحة القلب والأوعية', acuity: 'ESI-1 (حرج)',
+                hr: '112 bpm', bp: '198/114', spo2: '94%', temp: '36.8°C',
+                labs: 'D-Dimer: > 5,000 ng/mL • Troponin: 85 ng/L • Cr: 1.3 mg/dL',
+                imaging: 'CTA Chest: تمزق البطانة في الأبهر الصاعد مع ارتشاح تاموري خفيف',
+                protocol: 'خفض النبض والضغط فوراً بـ Esmolol الوريدي واستدعاء فريق جراحة القلب المفتوح الطارئة.',
+                payout: 125000, cities: ['riyadh', 'jeddah', 'doha', 'london', 'newyork', 'all']
+            }
+        ];
+
+        // =========================================================================
+        // 2. بيانات المدن الطبية العالمية وقوالب المباني الـ 10 لكل مدينة
+        // =========================================================================
+        function createCityBuildingsBlueprint(cityId, archStyle) {
+            const templates = [
+                { code: 'BLD-01', name: 'المستشفى التخصصي الرئيسي', desc: 'البرج السريري المركزي والأجنحة الذكية ومهبط الإسعاف الجوي', x: 0, z: -2, w: 9.5, d: 8.0, baseH: 7.5, color: 0x0f294a, shape: 'tower', beds: 120, income: 65000, cost: 800000, level: 2 },
+                { code: 'BLD-02', name: 'مركز الطوارئ والإصابات ER', desc: 'الفرز السريع والإنعاش واستقبال سيارات الإسعاف والمروحيات', x: -13.5, z: 9.5, w: 7.5, d: 6.2, baseH: 4.2, color: 0xe11d48, shape: 'canopy', beds: 45, income: 42000, cost: 550000, level: 2 },
+                { code: 'BLD-03', name: 'مركز العناية المركزة ICU', desc: 'وحدات العناية الحرجة والعزل الذكي والمراقبة الفائقة', x: -11.0, z: -10.5, w: 6.8, d: 5.8, baseH: 5.2, color: 0x0284c7, shape: 'curved', beds: 35, income: 55000, cost: 650000, level: 1 },
+                { code: 'BLD-04', name: 'مركز القلب والقسطرة التداخلية', desc: 'مختبرات القسطرة القلبية وجراحة القلب المفتوح', x: 13.5, z: 8.5, w: 7.2, d: 6.0, baseH: 5.6, color: 0x9333ea, shape: 'dome', beds: 50, income: 78000, cost: 950000, level: 0 },
+                { code: 'BLD-05', name: 'مركز الجراحة المتقدمة والروبوتية', desc: 'غرف العمليات الهجينة والروبوت الجراحي والإفاقة', x: 12.5, z: -10.0, w: 7.4, d: 6.0, baseH: 5.8, color: 0x4f46e5, shape: 'tower', beds: 45, income: 82000, cost: 1100000, level: 0 },
+                { code: 'BLD-06', name: 'مركز المخ والأعصاب والسكتات', desc: 'وحدة السكتة الدماغية والملاحة العصبية وجراحة الدماغ', x: -21.5, z: -2.0, w: 6.6, d: 5.8, baseH: 5.0, color: 0x2563eb, shape: 'curved', beds: 40, income: 68000, cost: 900000, level: 0 },
+                { code: 'BLD-07', name: 'مركز الأورام والطب النووي', desc: 'العلاج الإشعاعي والمناعي ووحدات اليوم الواحد', x: 22.5, z: 0.5, w: 6.8, d: 6.0, baseH: 5.4, color: 0xdb2777, shape: 'dome', beds: 48, income: 75000, cost: 1050000, level: 0 },
+                { code: 'BLD-08', name: 'مركز الأمومة والطفولة', desc: 'رعاية الأطفال والخدج وأجنحة الولادة الآمنة', x: 21.5, z: -11.0, w: 6.4, d: 5.4, baseH: 4.4, color: 0x06b6d4, shape: 'courtyard', beds: 55, income: 48000, cost: 720000, level: 0 },
+                { code: 'BLD-09', name: 'مركز الأبحاث والتعليم والذكاء الاصطناعي', desc: 'المختبرات الجينية والتدريب السريري والمحاكاة الطبية', x: -22.0, z: -12.5, w: 6.5, d: 5.5, baseH: 4.8, color: 0xd97706, shape: 'dome', beds: 20, income: 62000, cost: 880000, level: 0 },
+                { code: 'BLD-10', name: 'مركز التأهيل والعلاج الطبيعي والكلى', desc: 'إعادة التأهيل الحركي ووحدات الغسيل الكلوي المتكاملة', x: 22.0, z: 11.5, w: 6.4, d: 5.4, baseH: 4.2, color: 0x10b981, shape: 'courtyard', beds: 45, income: 46000, cost: 680000, level: 0 }
+            ];
+            return templates.map(t => ({ ...t, archStyle }));
+        }
+
+        const INITIAL_WORLD_CITIES = [
+            { id: 'makkah', name: 'مدينة ريان بوراكان الطبية – مكة المكرمة', short: 'مكة المكرمة', country: 'السعودية', region: 'KSA', flag: '🇸🇦', svgX: 255, svgY: 225, unlockCost: 0, unlocked: true, archStyle: 'makkah_heritage', specialty: 'طب الحشود، الإجهاد الحراري، والقلب', budget: 4800000, jci: 95, blood: 88, cssd: 92, o2: 96 },
+            { id: 'jeddah', name: 'مدينة ريان بوراكان الطبية – جدة', short: 'جدة', country: 'السعودية', region: 'KSA', flag: '🇸🇦', svgX: 245, svgY: 215, unlockCost: 6500000, unlocked: false, archStyle: 'coastal_wave', specialty: 'الطوارئ البحرية، الإصابات، والأمومة', budget: 3200000, jci: 94, blood: 85, cssd: 90, o2: 95 },
+            { id: 'madinah', name: 'مدينة ريان بوراكان الطبية – المدينة المنورة', short: 'المدينة المنورة', country: 'السعودية', region: 'KSA', flag: '🇸🇦', svgX: 250, svgY: 195, unlockCost: 8500000, unlocked: false, archStyle: 'serene_courtyard', specialty: 'السكتات الدماغية، المسنين، والتأهيل', budget: 3500000, jci: 96, blood: 90, cssd: 94, o2: 97 },
+            { id: 'riyadh', name: 'مدينة ريان بوراكان الطبية – الرياض', short: 'الرياض', country: 'السعودية', region: 'KSA', flag: '🇸🇦', svgX: 280, svgY: 205, unlockCost: 11000000, unlocked: false, archStyle: 'metropolitan_skyline', specialty: 'زراعة الأعضاء، الروبوت الجراحي، والأورام', budget: 5000000, jci: 98, blood: 94, cssd: 96, o2: 98 },
+            { id: 'dammam', name: 'مدينة ريان بوراكان الطبية – الدمام', short: 'الدمام', country: 'السعودية', region: 'KSA', flag: '🇸🇦', svgX: 300, svgY: 198, unlockCost: 13500000, unlocked: false, archStyle: 'coastal_wave', specialty: 'الحروق، السموم الكيميائية، والكلى', budget: 3800000, jci: 95, blood: 86, cssd: 91, o2: 94 },
+            { id: 'doha', name: 'مدينة ريان الطبية – الدوحة', short: 'الدوحة', country: 'قطر', region: 'GCC', flag: '🇶🇦', svgX: 308, svgY: 205, unlockCost: 16000000, unlocked: false, archStyle: 'metropolitan_skyline', specialty: 'الطب الرياضي، القلب، والجراحة الدقيقة', budget: 4500000, jci: 97, blood: 92, cssd: 95, o2: 97 },
+            { id: 'manama', name: 'مدينة ريان الطبية – المنامة', short: 'المنامة', country: 'البحرين', region: 'GCC', flag: '🇧🇭', svgX: 304, svgY: 199, unlockCost: 18500000, unlocked: false, archStyle: 'coastal_wave', specialty: 'أمراض الدم، القلب، والعيادات التخصصية', budget: 4000000, jci: 96, blood: 90, cssd: 93, o2: 96 },
+            { id: 'muscat', name: 'مدينة ريان الطبية – مسقط', short: 'مسقط', country: 'عُمان', region: 'GCC', flag: '🇴🇲', svgX: 325, svgY: 222, unlockCost: 21000000, unlocked: false, archStyle: 'makkah_heritage', specialty: 'الطوارئ الساحلية، العظام، والتأهيل', budget: 4200000, jci: 95, blood: 89, cssd: 92, o2: 96 },
+            { id: 'cairo', name: 'مدينة ريان الطبية – القاهرة', short: 'القاهرة', country: 'مصر', region: 'WORLD', flag: '🇪🇬', svgX: 215, svgY: 185, unlockCost: 24000000, unlocked: false, archStyle: 'serene_courtyard', specialty: 'الكبد، الأورام، والجراحات الكبرى', budget: 4600000, jci: 94, blood: 87, cssd: 90, o2: 95 },
+            { id: 'istanbul', name: 'مدينة ريان الطبية – إسطنبول', short: 'إسطنبول', country: 'تركيا', region: 'WORLD', flag: '🇹🇷', svgX: 210, svgY: 150, unlockCost: 27500000, unlocked: false, archStyle: 'metropolitan_skyline', specialty: 'جراحة المخ والأعصاب وزراعة الأعضاء', budget: 5200000, jci: 96, blood: 91, cssd: 94, o2: 97 },
+            { id: 'london', name: 'مدينة ريان الطبية – لندن', short: 'لندن', country: 'المملكة المتحدة', region: 'WORLD', flag: '🇬🇧', svgX: 155, svgY: 118, unlockCost: 32000000, unlocked: false, archStyle: 'metropolitan_skyline', specialty: 'الأبحاث الجينية، الأورام، والقلب', budget: 6000000, jci: 99, blood: 95, cssd: 97, o2: 99 },
+            { id: 'newyork', name: 'مدينة ريان الطبية – نيويورك', short: 'نيويورك', country: 'الولايات المتحدة', region: 'WORLD', flag: '🇺🇸', svgX: 85, svgY: 145, unlockCost: 38000000, unlocked: false, archStyle: 'metropolitan_skyline', specialty: 'الإصابات المتقدمة والابتكار الطبي AI', budget: 7000000, jci: 99, blood: 96, cssd: 98, o2: 99 },
+            { id: 'tokyo', name: 'مدينة ريان الطبية – طوكيو', short: 'طوكيو', country: 'اليابان', region: 'WORLD', flag: '🇯🇵', svgX: 675, svgY: 162, unlockCost: 44000000, unlocked: false, archStyle: 'metropolitan_skyline', specialty: 'الروبوتات الجراحية والطب النووي', budget: 7500000, jci: 99, blood: 97, cssd: 99, o2: 99 },
+            { id: 'singapore', name: 'مدينة ريان الطبية – سنغافورة', short: 'سنغافورة', country: 'سنغافورة', region: 'WORLD', flag: '🇸🇬', svgX: 595, svgY: 255, unlockCost: 50000000, unlocked: false, archStyle: 'coastal_wave', specialty: 'الرعاية الذكية المتكاملة والأمراض المعدية', budget: 8000000, jci: 99, blood: 96, cssd: 98, o2: 99 }
+        ];
+
+        // =========================================================================
+        // 3. الحالة العامة للمنظومة (State & Persistence)
+        // =========================================================================
+        let worldCities = [];
+        let activeCityId = 'makkah';
+        let activeCityTab = 'overview3d';
+        let portalRegionFilter = 'all';
+        let sandboxUnlocked = false;
+        let simRunning = true;
+        let simClockSec = 8 * 3600;
+        let cycleCountdown = 10;
+        let currentLang = 'ar';
+        let selectedEmrPatientId = null;
+        let supremeLog = [
+            'تم تفعيل منظومة ريان للمدن الطبية العالمية بنجاح — نقطة الانطلاق: مكة المكرمة.',
+            'بروتوكولات الطوارئ مرتبطة بمرجعي Rosen\'s Emergency Medicine (10th Ed.) و Tintinalli\'s (9th Ed.).'
+        ];
+
+        function initWorldState() {
+            const saved = localStorage.getItem('ryan_global_medical_cities_v1');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed.worldCities) && parsed.worldCities.length > 0) {
+                        worldCities = parsed.worldCities;
+                        sandboxUnlocked = Boolean(parsed.sandboxUnlocked);
+                        return;
+                    }
+                } catch (e) {}
+            }
+
+            worldCities = INITIAL_WORLD_CITIES.map(c => {
+                const buildings = createCityBuildingsBlueprint(c.id, c.archStyle);
+                const staff = [
+                    { id: `${c.id}-ST1`, name: 'د. ريان أبو راكان', role: 'المدير التنفيذي العام', salary: 35000, energy: 98, shift: 'صباحي' },
+                    { id: `${c.id}-ST2`, name: 'د. جمانة مليباري', role: 'استشارية طب الطوارئ', salary: 28000, energy: 95, shift: 'صباحي' },
+                    { id: `${c.id}-ST3`, name: 'د. طارق المنصور', role: 'استشاري العناية المركزة', salary: 26000, energy: 92, shift: 'مسائي' },
+                    { id: `${c.id}-ST4`, name: 'م. نورة الدوسري', role: 'مشرفة تمريض الطوارئ', salary: 16000, energy: 94, shift: 'صباحي' }
+                ];
+                return {
+                    ...c,
+                    buildings,
+                    staff,
+                    patients: [],
+                    ledger: [
+                        { time: '08:00', type: 'income', title: `ميزانية تأسيس وتشغيل ${c.short}`, amount: c.budget }
+                    ],
+                    lastNet: 0
+                };
+            });
+
+            worldCities.forEach(c => {
+                if (c.unlocked) {
+                    for (let i = 0; i < 3; i++) spawnClinicalCaseForCity(c.id, false);
+                }
+            });
+            saveWorldState();
+        }
+
+        function saveWorldState() {
+            try {
+                localStorage.setItem('ryan_global_medical_cities_v1', JSON.stringify({
+                    worldCities,
+                    sandboxUnlocked
+                }));
+            } catch (e) {}
+        }
+
+        function getActiveCity() {
+            return worldCities.find(c => c.id === activeCityId) || worldCities[0];
+        }
+
+        function formatUSD(val) {
+            return '$' + Math.round(val).toLocaleString('en-US');
+        }
+
+        function getCityMetrics(city) {
+            const built = city.buildings.filter(b => b.level > 0);
+            const totalBeds = built.reduce((acc, b) => acc + b.beds * b.level, 0);
+            const baseIncome = built.reduce((acc, b) => acc + b.income * b.level, 0);
+            const patientIncome = city.patients.length * 6500;
+            const grossIncome = baseIncome + patientIncome;
+            const staffCost = city.staff.reduce((acc, s) => acc + s.salary, 0);
+            const maintenanceCost = built.length * 14000;
+            const totalExpense = staffCost + maintenanceCost;
+            const netCycle = grossIncome - totalExpense;
+            return { builtCount: built.length, totalBeds, grossIncome, totalExpense, netCycle };
+        }
+
+        function getGlobalTotals() {
+            const activeCities = worldCities.filter(c => c.unlocked || sandboxUnlocked);
+            let buildings = 0, beds = 0, patients = 0, critical = 0, staff = 0, net = 0, budget = 0;
+            activeCities.forEach(c => {
+                const m = getCityMetrics(c);
+                buildings += m.builtCount;
+                beds += m.totalBeds;
+                patients += c.patients.length;
+                critical += c.patients.filter(p => p.acuity.includes('ESI-1')).length;
+                staff += c.staff.length;
+                net += m.netCycle;
+                budget += c.budget;
+            });
+            return { unlockedCount: activeCities.length, buildings, beds, patients, critical, staff, net, budget };
+        }
+
+        // =========================================================================
+        // 4. التنقل بين البوابة، القيادة العليا، والمدن الطبية
+        // =========================================================================
+        function openAppPortal() {
+            document.getElementById('view-app-portal').classList.remove('hidden');
+            document.getElementById('view-national-command').classList.add('hidden');
+            document.getElementById('city-workspace-shell').classList.add('hidden');
+            document.getElementById('active-city-chip').textContent = '🌐 بوابة المدن الطبية العالمية';
+            renderPortalView();
+        }
+
+        function openSupremeCommandApp() {
+            document.getElementById('view-app-portal').classList.add('hidden');
+            document.getElementById('view-national-command').classList.remove('hidden');
+            document.getElementById('city-workspace-shell').classList.add('hidden');
+            document.getElementById('active-city-chip').textContent = '👑 مركز القيادة العليا الموحد';
+            renderSupremeCommandView();
+        }
+
+        function openCityWorkspace(cityId) {
+            const city = worldCities.find(c => c.id === cityId);
+            if (!city) return;
+            if (!city.unlocked && !sandboxUnlocked) {
+                attemptUnlockCity(cityId);
+                return;
+            }
+            activeCityId = cityId;
+            document.getElementById('view-app-portal').classList.add('hidden');
+            document.getElementById('view-national-command').classList.add('hidden');
+            document.getElementById('city-workspace-shell').classList.remove('hidden');
+            document.getElementById('active-city-chip').textContent = `${city.flag} ${city.name}`;
+            updateCityHeaderAndSidebar();
+            navigateCityTab('overview3d');
+            setTimeout(() => rebuildCity3DScene(), 60);
+        }
+
+        function attemptUnlockCity(cityId) {
+            const city = worldCities.find(c => c.id === cityId);
+            if (!city || city.unlocked) return;
+            const globals = getGlobalTotals();
+            if (globals.budget < city.unlockCost) {
+                alert(`الخزينة العالمية الحالية (${formatUSD(globals.budget)}) أقل من تكلفة فتح ${city.name} (${formatUSD(city.unlockCost)}). طوّر مباني المدن المفتوحة لزيادة الدخل أو فعّل وضع الاستكشاف الحر.`);
+                return;
+            }
+            // خصم تكلفة الفتح من أعلى مدينة ذات رصيد
+            let remaining = city.unlockCost;
+            worldCities.filter(c => c.unlocked).sort((a, b) => b.budget - a.budget).forEach(donor => {
+                const take = Math.min(donor.budget, remaining);
+                donor.budget -= take;
+                remaining -= take;
+            });
+            city.unlocked = true;
+            for (let i = 0; i < 3; i++) spawnClinicalCaseForCity(city.id, false);
+            supremeLog.unshift(`🌍 تم فتح وتدشين ${city.name} (${city.country}) وربطها بالمنظومة العالمية!`);
+            saveWorldState();
+            updateGlobalHeader();
+            renderPortalView();
+        }
+
+        function toggleSandboxMode() {
+            sandboxUnlocked = !sandboxUnlocked;
+            const btn = document.getElementById('btn-sandbox-mode');
+            btn.textContent = sandboxUnlocked ? '🔓 الاستكشاف الحر: مفعّل' : '🔓 الاستكشاف الحر: مغلق';
+            if (sandboxUnlocked) {
+                worldCities.forEach(c => {
+                    if (c.patients.length === 0) spawnClinicalCaseForCity(c.id, false);
+                });
+            }
+            saveWorldState();
+            updateGlobalHeader();
+            if (!document.getElementById('view-app-portal').classList.contains('hidden')) renderPortalView();
+        }
+
+        function setPortalRegionFilter(reg) {
+            portalRegionFilter = reg;
+            renderPortalView();
+        }
+
+        function updateGlobalHeader() {
+            const g = getGlobalTotals();
+            document.getElementById('header-unlocked-count').textContent = `${g.unlockedCount} / ${worldCities.length}`;
+            document.getElementById('header-national-budget').textContent = formatUSD(g.budget);
+            const btnSb = document.getElementById('btn-sandbox-mode');
+            if (btnSb) btnSb.textContent = sandboxUnlocked ? '🔓 الاستكشاف الحر: مفعّل' : '🔓 الاستكشاف الحر: مغلق';
+        }
+
+        function renderPortalView() {
+            const g = getGlobalTotals();
+            document.getElementById('portal-sum-cities').textContent = g.unlockedCount;
+            document.getElementById('portal-sum-buildings').textContent = g.buildings;
+            document.getElementById('portal-sum-beds').textContent = g.beds;
+            document.getElementById('portal-sum-patients').textContent = g.patients;
+            document.getElementById('portal-sum-critical').textContent = g.critical;
+            document.getElementById('portal-sum-staff').textContent = g.staff;
+            document.getElementById('portal-sum-net').textContent = `${g.net >= 0 ? '+' : ''}${formatUSD(g.net)}`;
+            document.getElementById('portal-sum-budget').textContent = '$' + (g.budget / 1000000).toFixed(2) + 'M';
+
+            const filtered = portalRegionFilter === 'all' ? worldCities : worldCities.filter(c => c.region === portalRegionFilter);
+            document.getElementById('portal-apps-grid').innerHTML = filtered.map(c => {
+                const isOpen = c.unlocked || sandboxUnlocked;
+                const m = getCityMetrics(c);
+                return `
+                    <div onclick="openCityWorkspace('${c.id}')" class="p-5 rounded-3xl bg-white dark:bg-slate-900 border-2 ${isOpen ? 'border-emerald-500/40 hover:border-emerald-500 cursor-pointer' : 'border-slate-300 dark:border-slate-800 opacity-90 hover:border-amber-500 cursor-pointer'} shadow-sm transition flex flex-col justify-between gap-3">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${isOpen ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}">
+                                    ${isOpen ? '● مدينة نشطة' : `🔒 فتح التوسع: ${formatUSD(c.unlockCost)}`}
+                                </span>
+                                <span class="text-xs font-extrabold text-slate-500">${c.flag} ${c.country}</span>
+                            </div>
+                            <h4 class="text-base font-black text-[#0f294a] dark:text-white">${c.name}</h4>
+                            <p class="text-xs text-sky-700 dark:text-sky-300 font-bold">التخصص المحوري: ${c.specialty}</p>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 text-center text-[11px] bg-slate-50 dark:bg-slate-950 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+                            <div><div class="text-[9px] text-slate-400">المباني</div><div class="mono font-black">${m.builtCount}/${c.buildings.length}</div></div>
+                            <div><div class="text-[9px] text-slate-400">الأسرة</div><div class="mono font-black text-emerald-600">${m.totalBeds}</div></div>
+                            <div><div class="text-[9px] text-slate-400">الميزانية</div><div class="mono font-black text-amber-600">$${(c.budget/1000000).toFixed(1)}M</div></div>
+                        </div>
+                        <button type="button" class="w-full py-2.5 rounded-2xl ${isOpen ? 'bg-[#0f294a] hover:bg-sky-900 text-white' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'} text-xs font-black shadow">
+                            ${isOpen ? '🏙️ دخول المدينة الطبية 3D والتطوير' : `🔓 تأسيس وفتح ${c.short} (${formatUSD(c.unlockCost)})`}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 5. مركز القيادة العليا الموحد والخريطة العالمية
+        // =========================================================================
+        function renderSupremeCommandView() {
+            const svg = document.getElementById('world-network-svg');
+            if (svg) {
+                const continents = `
+                    <path d="M55,95 L145,85 L165,155 L130,220 L145,295 L110,335 L85,260 L60,175 Z" fill="#1e3a5f" opacity="0.55" stroke="#38bdf8" stroke-width="1"/>
+                    <path d="M140,85 L245,75 L260,150 L215,165 L145,145 Z" fill="#1e3a5f" opacity="0.55" stroke="#38bdf8" stroke-width="1"/>
+                    <path d="M165,170 L240,175 L265,265 L220,330 L175,275 Z" fill="#1e3a5f" opacity="0.55" stroke="#38bdf8" stroke-width="1"/>
+                    <path d="M245,175 L345,175 L345,245 L265,250 Z" fill="#0d9488" opacity="0.45" stroke="#34d399" stroke-width="1.5"/>
+                    <path d="M345,95 L695,95 L720,210 L615,275 L465,240 L355,185 Z" fill="#1e3a5f" opacity="0.55" stroke="#38bdf8" stroke-width="1"/>
+                    <path d="M585,275 L695,275 L705,340 L590,340 Z" fill="#1e3a5f" opacity="0.55" stroke="#38bdf8" stroke-width="1"/>
+                `;
+                const makkah = worldCities[0];
+                const arcs = worldCities.filter(c => c.id !== 'makkah' && (c.unlocked || sandboxUnlocked)).map(c =>
+                    `<line x1="${makkah.svgX}" y1="${makkah.svgY}" x2="${c.svgX}" y2="${c.svgY}" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8"/>`
+                ).join('');
+
+                const pins = worldCities.map(c => {
+                    const isOpen = c.unlocked || sandboxUnlocked;
+                    return `
+                        <g class="world-pin" onclick="openCityWorkspace('${c.id}')">
+                            <circle cx="${c.svgX}" cy="${c.svgY}" r="${isOpen ? 7 : 5}" fill="${isOpen ? '#10b981' : '#f59e0b'}" stroke="#ffffff" stroke-width="2"/>
+                            <text x="${c.svgX}" y="${c.svgY - 10}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold">${c.short}</text>
+                        </g>
+                    `;
+                }).join('');
+
+                svg.innerHTML = continents + arcs + pins;
+            }
+
+            const openCities = worldCities.filter(c => c.unlocked || sandboxUnlocked);
+            const opts = openCities.map(c => `<option value="${c.id}">${c.flag} ${c.short} (${formatUSD(c.budget)})</option>`).join('');
+            document.getElementById('nat-from-city').innerHTML = opts;
+            document.getElementById('nat-to-city').innerHTML = opts;
+            if (openCities.length > 1) document.getElementById('nat-to-city').selectedIndex = 1;
+
+            document.getElementById('supreme-command-log').innerHTML = supremeLog.slice(0, 15).map(l =>
+                `<div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">${l}</div>`
+            ).join('');
+
+            document.getElementById('national-comparison-tbody').innerHTML = worldCities.map(c => {
+                const isOpen = c.unlocked || sandboxUnlocked;
+                const m = getCityMetrics(c);
+                return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="p-2.5 font-black">${c.flag} ${c.name}</td>
+                        <td class="p-2.5">${c.country} (${c.region})</td>
+                        <td class="p-2.5">${isOpen ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-bold">نشطة</span>' : '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 font-bold">مغلقة</span>'}</td>
+                        <td class="p-2.5 mono font-bold">${m.builtCount}/${c.buildings.length}</td>
+                        <td class="p-2.5 mono">${c.patients.length} / ${m.totalBeds}</td>
+                        <td class="p-2.5 mono">${c.staff.length}</td>
+                        <td class="p-2.5 mono font-bold ${m.netCycle >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${m.netCycle >= 0 ? '+' : ''}${formatUSD(m.netCycle)}</td>
+                        <td class="p-2.5 mono font-black text-amber-600">${formatUSD(c.budget)}</td>
+                        <td class="p-2.5"><button type="button" onclick="openCityWorkspace('${c.id}')" class="px-2.5 py-1 rounded-lg bg-[#0f294a] text-white font-bold">${isOpen ? 'دخول' : 'فتح'}</button></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function transferNationalBudget(amount) {
+            const fromId = document.getElementById('nat-from-city').value;
+            const toId = document.getElementById('nat-to-city').value;
+            if (fromId === toId) return;
+            const fromC = worldCities.find(c => c.id === fromId);
+            const toC = worldCities.find(c => c.id === toId);
+            if (!fromC || !toC || fromC.budget < amount) return;
+            fromC.budget -= amount;
+            toC.budget += amount;
+            supremeLog.unshift(`💸 تحويل دعم مالي بقيمة ${formatUSD(amount)} من ${fromC.short} إلى ${toC.short}.`);
+            saveWorldState();
+            updateGlobalHeader();
+            renderSupremeCommandView();
+        }
+
+        function executeCrossCitySupplyAirlift() {
+            const fromId = document.getElementById('nat-from-city').value;
+            const toId = document.getElementById('nat-to-city').value;
+            if (fromId === toId) return;
+            const fromC = worldCities.find(c => c.id === fromId);
+            const toC = worldCities.find(c => c.id === toId);
+            if (!fromC || !toC) return;
+            fromC.blood = Math.max(20, fromC.blood - 15);
+            fromC.cssd = Math.max(20, fromC.cssd - 15);
+            toC.blood = Math.min(100, toC.blood + 15);
+            toC.cssd = Math.min(100, toC.cssd + 15);
+            supremeLog.unshift(`✈️ جسر إمداد طبي جوي: نقل وحدات دم وأطقم تعقيم من ${fromC.short} إلى ${toC.short}.`);
+            saveWorldState();
+            renderSupremeCommandView();
+        }
+
+        function openCreateInfiniteCityModal() {
+            document.getElementById('infinite-city-modal').classList.remove('hidden');
+        }
+
+        function createInfiniteWorldCity() {
+            const name = document.getElementById('inf-city-name').value.trim();
+            const country = document.getElementById('inf-city-country').value.trim() || 'عالمي';
+            const region = document.getElementById('inf-city-region').value;
+            const archStyle = document.getElementById('inf-city-arch').value;
+            const cost = 3500000;
+
+            if (!name) { alert('يرجى كتابة اسم المدينة الطبية الجديدة'); return; }
+            const globals = getGlobalTotals();
+            if (!sandboxUnlocked && globals.budget < cost) {
+                alert(`الخزينة العالمية (${formatUSD(globals.budget)}) أقل من تكلفة التأسيس (${formatUSD(cost)}).`);
+                return;
+            }
+            if (!sandboxUnlocked) {
+                let rem = cost;
+                worldCities.filter(c => c.unlocked).sort((a, b) => b.budget - a.budget).forEach(d => {
+                    const t = Math.min(d.budget, rem);
+                    d.budget -= t;
+                    rem -= t;
+                });
+            }
+
+            const newId = 'custom_' + Date.now();
+            const svgX = region === 'KSA' ? 265 + (Math.random() * 25 - 12) : region === 'GCC' ? 310 + (Math.random() * 20 - 10) : 120 + Math.random() * 540;
+            const svgY = region === 'KSA' ? 205 + (Math.random() * 20 - 10) : region === 'GCC' ? 208 + (Math.random() * 15 - 7) : 115 + Math.random() * 180;
+
+            const newCity = {
+                id: newId,
+                name,
+                short: name.split('–').pop().trim().slice(0, 14),
+                country,
+                region,
+                flag: region === 'KSA' ? '🇸🇦' : region === 'GCC' ? '🌴' : '🌍',
+                svgX: Math.round(svgX),
+                svgY: Math.round(svgY),
+                unlockCost: 0,
+                unlocked: true,
+                archStyle,
+                specialty: 'رعاية تخصصية شاملة وطب طوارئ ذكي',
+                budget: 4000000,
+                jci: 96,
+                blood: 92,
+                cssd: 94,
+                o2: 97,
+                buildings: createCityBuildingsBlueprint(newId, archStyle),
+                staff: [
+                    { id: `${newId}-ST1`, name: 'د. ريان أبو راكان', role: 'المشرف العام للمدينة', salary: 30000, energy: 98, shift: 'صباحي' },
+                    { id: `${newId}-ST2`, name: 'د. سارة العتيبي', role: 'استشارية طب الطوارئ', salary: 25000, energy: 95, shift: 'صباحي' }
+                ],
+                patients: [],
+                ledger: [{ time: 'الآن', type: 'income', title: `تأسيس وتدشين ${name}`, amount: 4000000 }],
+                lastNet: 0
+            };
+
+            worldCities.push(newCity);
+            spawnClinicalCaseForCity(newId, false);
+            supremeLog.unshift(`🌍 توسع عالمي جديد: تأسيس وافتتاح ${name} (${country})!`);
+            document.getElementById('infinite-city-modal').classList.add('hidden');
+            document.getElementById('inf-city-name').value = '';
+            saveWorldState();
+            updateGlobalHeader();
+            openCityWorkspace(newId);
+        }
+
+        // =========================================================================
+        // 6. إدارة المدينة النشطة، البناء التفاعلي، الكوادر، والحالات السريرية
+        // =========================================================================
+        function navigateCityTab(tab) {
+            activeCityTab = tab;
+            ['overview3d', 'patients', 'staff', 'supplies', 'upgrades', 'finance'].forEach(t => {
+                document.getElementById(`city-panel-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`ctab-${t}`);
+                if (btn) {
+                    btn.className = t === tab
+                        ? 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-extrabold bg-[#0f294a] text-white shadow'
+                        : 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+                }
+            });
+            if (tab === 'patients') renderCityPatientsTab();
+            if (tab === 'staff') renderCityStaffTab();
+            if (tab === 'supplies') renderCitySuppliesTab();
+            if (tab === 'upgrades') renderCityUpgradesTab();
+            if (tab === 'finance') renderCityFinanceTab();
+        }
+
+        function updateCityHeaderAndSidebar() {
+            const city = getActiveCity();
+            const m = getCityMetrics(city);
+            document.getElementById('sb-city-region').textContent = `${city.flag} ${city.country}`;
+            document.getElementById('sb-city-name').textContent = city.name;
+            document.getElementById('sb-city-budget').textContent = '$' + (city.budget / 1000000).toFixed(2) + 'M';
+            document.getElementById('sb-city-bld-count').textContent = `${m.builtCount}/${city.buildings.length}`;
+            document.getElementById('sb-patients-pill').textContent = city.patients.length;
+            document.getElementById('sb-staff-pill').textContent = city.staff.length;
+
+            document.getElementById('ckpi-buildings').textContent = `${m.builtCount}/${city.buildings.length}`;
+            document.getElementById('ckpi-beds').textContent = m.totalBeds;
+            document.getElementById('ckpi-patients').textContent = city.patients.length;
+            document.getElementById('ckpi-critical').textContent = city.patients.filter(p => p.acuity.includes('ESI-1')).length;
+            document.getElementById('ckpi-staff').textContent = city.staff.length;
+            document.getElementById('ckpi-jci').textContent = `${city.jci}%`;
+            document.getElementById('ckpi-net').textContent = `${m.netCycle >= 0 ? '+' : ''}${formatUSD(m.netCycle)}`;
+            document.getElementById('ckpi-budget').textContent = '$' + (city.budget / 1000000).toFixed(2) + 'M';
+
+            document.getElementById('c3d-title').textContent = `🏙️ ${city.name} — الحرم الطبي الذكي ثلاثي الأبعاد`;
+            document.getElementById('sb-city-buildings-list').innerHTML = city.buildings.map(b => `
+                <button type="button" onclick="focusCityBuilding('${b.code}')" class="w-full text-right px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-sky-500/15 border border-slate-200 dark:border-slate-800 text-[10px] font-bold flex items-center justify-between gap-1">
+                    <span class="truncate">${b.level > 0 ? '🏢' : '🏗️'} ${b.name}</span>
+                    <span class="mono text-[9px] ${b.level > 0 ? 'text-emerald-600' : 'text-amber-600'} shrink-0">${b.level > 0 ? 'Lv.' + b.level : 'أرض'}</span>
+                </button>
+            `).join('');
+        }
+
+        function buildOrUpgradeCityBuilding(cityId, bCode) {
+            const city = worldCities.find(c => c.id === cityId);
+            if (!city) return;
+            const b = city.buildings.find(x => x.code === bCode);
+            if (!b || b.level >= 10) return;
+
+            const upgradeCost = Math.round(b.cost * (1 + b.level * 0.35));
+            if (!sandboxUnlocked && city.budget < upgradeCost) {
+                alert(`ميزانية ${city.short} (${formatUSD(city.budget)}) لا تكفي لتكلفة التشييد/الترقية (${formatUSD(upgradeCost)}).`);
+                return;
+            }
+            if (!sandboxUnlocked) city.budget -= upgradeCost;
+            const isFirstBuild = b.level === 0;
+            b.level += 1;
+            city.jci = Math.min(99, city.jci + 1);
+            city.ledger.unshift({
+                time: formatClock(),
+                type: 'expense',
+                title: `${isFirstBuild ? 'تشييد' : 'ترقية إلى Lv.' + b.level}: ${b.name}`,
+                amount: upgradeCost
+            });
+
+            saveWorldState();
+            updateGlobalHeader();
+            if (city.id === activeCityId) {
+                updateCityHeaderAndSidebar();
+                rebuildCity3DScene();
+                if (activeCityTab === 'upgrades') renderCityUpgradesTab();
+                openBuilding3DCard(b);
+            }
+        }
+
+        function spawnClinicalCaseForCity(cityId, notify = false) {
+            const city = worldCities.find(c => c.id === cityId);
+            if (!city) return;
+            const pool = CLINICAL_PROTOCOLS_DB.filter(p => p.cities.includes(city.id) || p.cities.includes('all'));
+            const tpl = pool[Math.floor(Math.random() * pool.length)];
+            const patientNames = ['مريض افتراضي — فهد السبيعي', 'مريض افتراضي — نورة القحطاني', 'مريض افتراضي — طلال الحربي', 'مريض افتراضي — سارة الغامدي', 'مريض افتراضي — بندر العتيبي', 'مريض افتراضي — ريما الشهري'];
+            const pObj = {
+                id: `PT-${Math.floor(1000 + Math.random() * 9000)}`,
+                name: patientNames[Math.floor(Math.random() * patientNames.length)],
+                age: 26 + Math.floor(Math.random() * 48),
+                gender: Math.random() > 0.45 ? 'ذكر' : 'أنثى',
+                arrival: formatClock(),
+                stabilized: false,
+                ...tpl
+            };
+            city.patients.unshift(pObj);
+            if (city.patients.length > 24) city.patients.pop();
+
+            // استهلاك الإمدادات
+            city.blood = Math.max(15, city.blood - 3);
+            city.cssd = Math.max(15, city.cssd - 2);
+            city.o2 = Math.max(20, city.o2 - 2);
+
+            if (notify && city.id === activeCityId) {
+                updateCityHeaderAndSidebar();
+                if (activeCityTab === 'patients') renderCityPatientsTab();
+                openEmrModal(pObj.id);
+            }
+        }
+
+        function spawnClinicalCaseForActiveCity(notify = true) {
+            spawnClinicalCaseForCity(activeCityId, notify);
+        }
+
+        function openEmrModal(patientId) {
+            const city = getActiveCity();
+            const p = city.patients.find(x => x.id === patientId);
+            if (!p) return;
+            selectedEmrPatientId = p.id;
+            document.getElementById('emr-id').textContent = `${p.id} • ${p.acuity}`;
+            document.getElementById('emr-source').textContent = p.source;
+            document.getElementById('emr-title').textContent = p.title;
+            document.getElementById('emr-meta').textContent = `${p.name} (${p.age} سنة • ${p.gender}) • القسم: ${p.dept} • الوصول: ${p.arrival}`;
+            document.getElementById('emr-hr').textContent = p.stabilized ? '82 bpm' : p.hr;
+            document.getElementById('emr-bp').textContent = p.stabilized ? '120/78' : p.bp;
+            document.getElementById('emr-spo2').textContent = p.stabilized ? '98%' : p.spo2;
+            document.getElementById('emr-temp').textContent = p.stabilized ? '37.0°C' : p.temp;
+            document.getElementById('emr-labs').textContent = p.labs;
+            document.getElementById('emr-imaging').textContent = p.imaging;
+            document.getElementById('emr-protocol').textContent = p.protocol;
+            document.getElementById('emr-modal').classList.remove('hidden');
+        }
+
+        function stabilizeActiveEmrPatient() {
+            const city = getActiveCity();
+            const p = city.patients.find(x => x.id === selectedEmrPatientId);
+            if (!p) return;
+            p.stabilized = true;
+            p.acuity = 'مستقر سريرياً';
+            openEmrModal(p.id);
+            updateCityHeaderAndSidebar();
+            if (activeCityTab === 'patients') renderCityPatientsTab();
+        }
+
+        function dischargeActiveEmrPatient() {
+            const city = getActiveCity();
+            const idx = city.patients.findIndex(x => x.id === selectedEmrPatientId);
+            if (idx === -1) return;
+            const p = city.patients.splice(idx, 1)[0];
+            city.budget += p.payout;
+            city.ledger.unshift({
+                time: formatClock(),
+                type: 'income',
+                title: `تحصيل علاج وخروج حالة (${p.title})`,
+                amount: p.payout
+            });
+            document.getElementById('emr-modal').classList.add('hidden');
+            saveWorldState();
+            updateGlobalHeader();
+            updateCityHeaderAndSidebar();
+            if (activeCityTab === 'patients') renderCityPatientsTab();
+        }
+
+        function renderCityPatientsTab() {
+            const city = getActiveCity();
+            document.getElementById('city-patients-grid').innerHTML = city.patients.map(p => `
+                <div onclick="openEmrModal('${p.id}')" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border ${p.stabilized ? 'border-emerald-500/40' : 'border-rose-500/40'} hover:border-sky-500 cursor-pointer space-y-2 transition">
+                    <div class="flex items-center justify-between text-[10px] font-black">
+                        <span class="mono text-sky-600">${p.id}</span>
+                        <span class="px-2 py-0.5 rounded-full ${p.stabilized ? 'bg-emerald-500/15 text-emerald-600' : 'bg-rose-500/15 text-rose-600'}">${p.acuity}</span>
+                    </div>
+                    <div class="text-xs font-black text-[#0f294a] dark:text-white">${p.title}</div>
+                    <div class="text-[11px] text-slate-500">${p.name} • ${p.dept}</div>
+                    <div class="mono text-[10px] text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-900 p-1.5 rounded-lg">
+                        HR: ${p.stabilized ? '82 bpm' : p.hr} • BP: ${p.stabilized ? '120/78' : p.bp} • SpO2: ${p.stabilized ? '98%' : p.spo2}
+                    </div>
+                    <div class="text-[10px] text-amber-600 font-bold">المرجع: ${p.source}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderCityStaffTab() {
+            const city = getActiveCity();
+            document.getElementById('city-staff-grid').innerHTML = city.staff.map(s => `
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <div class="text-xs font-black text-[#0f294a] dark:text-white">${s.name}</div>
+                            <div class="text-[11px] text-sky-600 font-bold">${s.role}</div>
+                        </div>
+                        <span class="mono text-[10px] font-black text-emerald-600">طاقة ${s.energy}%</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-200 dark:border-slate-800">
+                        <span class="mono text-rose-600 font-bold">${formatUSD(s.salary)}/دورة</span>
+                        <button type="button" onclick="terminateSingleStaff('${s.id}')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-600 hover:text-white text-rose-600 text-[10px] font-bold">إنهاء العقد</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function hireSingleStaffFromForm() {
+            const city = getActiveCity();
+            const name = document.getElementById('new-staff-name').value.trim();
+            const role = document.getElementById('new-staff-role').value.trim() || 'طبيب أخصائي';
+            const salary = Number(document.getElementById('new-staff-salary').value) || 25000;
+            if (!name) return;
+            city.staff.unshift({ id: `${city.id}-ST-${Date.now()}`, name, role, salary, energy: 100, shift: 'صباحي' });
+            document.getElementById('new-staff-name').value = '';
+            saveWorldState();
+            updateCityHeaderAndSidebar();
+            renderCityStaffTab();
+        }
+
+        function batchHireStaffForCity(count) {
+            const city = getActiveCity();
+            const pool = [
+                { name: 'د. مازن العسيري', role: 'استشاري قلب وقسطرة', salary: 30000 },
+                { name: 'د. لمى التميمي', role: 'استشارية أورام', salary: 29000 },
+                { name: 'م. عبير الحارثي', role: 'أخصائية تمريض عناية', salary: 16000 },
+                { name: 'د. فهد الحربي', role: 'استشاري مخ وأعصاب', salary: 31000 }
+            ];
+            for (let i = 0; i < count; i++) {
+                const tpl = pool[i % pool.length];
+                city.staff.unshift({ id: `${city.id}-ST-${Date.now()}-${i}`, ...tpl, energy: 100, shift: 'صباحي' });
+            }
+            saveWorldState();
+            updateCityHeaderAndSidebar();
+            if (activeCityTab === 'staff') renderCityStaffTab();
+        }
+
+        function batchTerminateSurplusStaff(count) {
+            const city = getActiveCity();
+            for (let i = 0; i < count; i++) {
+                if (city.staff.length > 2) city.staff.pop();
+            }
+            saveWorldState();
+            updateCityHeaderAndSidebar();
+            if (activeCityTab === 'staff') renderCityStaffTab();
+        }
+
+        function terminateSingleStaff(staffId) {
+            const city = getActiveCity();
+            if (city.staff.length <= 2) return;
+            city.staff = city.staff.filter(s => s.id !== staffId);
+            saveWorldState();
+            updateCityHeaderAndSidebar();
+            renderCityStaffTab();
+        }
+
+        function restAllStaffInCity() {
+            const city = getActiveCity();
+            city.staff.forEach(s => { s.energy = 100; });
+            saveWorldState();
+            if (activeCityTab === 'staff') renderCityStaffTab();
+        }
+
+        function renderCitySuppliesTab() {
+            const city = getActiveCity();
+            const items = [
+                { key: 'blood', name: '🩸 بنك الدم ومشتقاته (O- / A+)', val: city.blood, cost: 120000 },
+                { key: 'cssd', name: '🧼 أطقم التعقيم الجراحي المركزي (CSSD)', val: city.cssd, cost: 95000 },
+                { key: 'o2', name: '🌬️ خزانات الأكسجين الطبي المركزي', val: city.o2, cost: 85000 }
+            ];
+            document.getElementById('city-supplies-grid').innerHTML = items.map(it => `
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+                    <div class="text-xs font-black text-[#0f294a] dark:text-white">${it.name}</div>
+                    <div class="text-2xl font-black mono ${it.val < 40 ? 'text-rose-600' : 'text-emerald-600'}">${it.val}%</div>
+                    <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div class="h-full ${it.val < 40 ? 'bg-rose-500' : 'bg-emerald-500'}" style="width:${it.val}%"></div>
+                    </div>
+                    <button type="button" onclick="refillCitySupply('${it.key}', ${it.cost})" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold">
+                        ➕ إعادة تعبئة فورية (${formatUSD(it.cost)})
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function refillCitySupply(key, cost) {
+            const city = getActiveCity();
+            if (!sandboxUnlocked && city.budget < cost) return;
+            if (!sandboxUnlocked) city.budget -= cost;
+            city[key] = 100;
+            city.ledger.unshift({ time: formatClock(), type: 'expense', title: `إعادة تعبئة إمداد (${key.toUpperCase()})`, amount: cost });
+            saveWorldState();
+            updateGlobalHeader();
+            updateCityHeaderAndSidebar();
+            renderCitySuppliesTab();
+        }
+
+        function renderCityUpgradesTab() {
+            const city = getActiveCity();
+            document.getElementById('city-buildings-upgrade-grid').innerHTML = city.buildings.map(b => {
+                const nextCost = Math.round(b.cost * (1 + b.level * 0.35));
+                const isMax = b.level >= 10;
+                return `
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border ${b.level > 0 ? 'border-emerald-500/40' : 'border-amber-500/40'} flex flex-col justify-between gap-2.5">
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-[10px] font-black">
+                                <span class="mono text-sky-600">${b.code}</span>
+                                <span class="px-2 py-0.5 rounded-full ${b.level > 0 ? 'bg-emerald-500/15 text-emerald-600' : 'bg-amber-500/15 text-amber-600'}">
+                                    ${b.level > 0 ? `المستوى ${b.level} / 10` : 'أرض إنشائية متاحة'}
+                                </span>
+                            </div>
+                            <div class="text-xs font-black text-[#0f294a] dark:text-white">${b.name}</div>
+                            <p class="text-[11px] text-slate-500">${b.desc}</p>
+                            <div class="text-[11px] font-bold text-emerald-600">السعة: +${b.beds} سرير/مستوى • العائد: +${formatUSD(b.income)}/دورة</div>
+                        </div>
+                        <button type="button" ${isMax ? 'disabled' : ''} onclick="buildOrUpgradeCityBuilding('${city.id}', '${b.code}')" class="w-full py-2 rounded-xl ${isMax ? 'bg-slate-400 text-white' : b.level === 0 ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'} text-xs font-black shadow">
+                            ${isMax ? '🏆 الحد الأقصى (Lv.10)' : b.level === 0 ? `🏗️ تشييد الآن (${formatUSD(nextCost)})` : `⬆️ ترقية إلى Lv.${b.level + 1} (${formatUSD(nextCost)})`}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCityFinanceTab() {
+            const city = getActiveCity();
+            document.getElementById('city-ledger-list').innerHTML = city.ledger.slice(0, 30).map(tx => `
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border ${tx.type === 'income' ? 'border-emerald-500/30' : 'border-rose-500/30'} flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="mono text-[10px] text-slate-400">${tx.time}</span>
+                        <span class="font-bold">${tx.title}</span>
+                    </div>
+                    <span class="mono font-black ${tx.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">
+                        ${tx.type === 'income' ? '+' : '-'}${formatUSD(tx.amount)}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        // =========================================================================
+        // 7. المحاكاة الزمنية والدورة المالية التلقائية (كل 10 ثوانٍ)
+        // =========================================================================
+        function formatClock() {
+            const hh = String(Math.floor((simClockSec / 3600) % 24)).padStart(2, '0');
+            const mm = String(Math.floor((simClockSec % 3600) / 60)).padStart(2, '0');
+            const ss = String(simClockSec % 60).padStart(2, '0');
+            return `${hh}:${mm}:${ss}`;
+        }
+
+        function toggleGlobalSimRun() {
+            simRunning = !simRunning;
+            document.getElementById('btn-sim-play').textContent = simRunning ? '⏸️ إيقاف' : '▶️ تشغيل';
+        }
+
+        function runGlobalFinancialTick(manual = false) {
+            worldCities.forEach(c => {
+                if (!c.unlocked && !sandboxUnlocked) return;
+                const m = getCityMetrics(c);
+                c.budget = Math.max(0, c.budget + m.netCycle);
+                c.lastNet = m.netCycle;
+                c.ledger.unshift({
+                    time: formatClock(),
+                    type: m.netCycle >= 0 ? 'income' : 'expense',
+                    title: `دورة تشغيل تلقائية (إيراد ${formatUSD(m.grossIncome)} - مصروف ${formatUSD(m.totalExpense)})`,
+                    amount: Math.abs(m.netCycle)
+                });
+                if (c.ledger.length > 35) c.ledger.pop();
+
+                c.staff.forEach(s => { s.energy = Math.max(55, s.energy - 1); });
+                if (Math.random() < 0.45 && c.patients.length < 18) {
+                    spawnClinicalCaseForCity(c.id, false);
+                }
+            });
+            saveWorldState();
+            updateGlobalHeader();
+            if (!document.getElementById('view-app-portal').classList.contains('hidden')) renderPortalView();
+            if (!document.getElementById('view-national-command').classList.contains('hidden')) renderSupremeCommandView();
+            if (!document.getElementById('city-workspace-shell').classList.contains('hidden')) {
+                updateCityHeaderAndSidebar();
+                if (activeCityTab === 'finance') renderCityFinanceTab();
+                if (activeCityTab === 'patients') renderCityPatientsTab();
+                if (activeCityTab === 'staff') renderCityStaffTab();
+            }
+        }
+
+        setInterval(() => {
+            if (!simRunning) return;
+            simClockSec++;
+            document.getElementById('live-sim-clock').textContent = formatClock();
+            cycleCountdown--;
+            if (cycleCountdown <= 0) {
+                cycleCountdown = 10;
+                runGlobalFinancialTick(false);
+            }
+            document.getElementById('auto-cycle-countdown').textContent = cycleCountdown;
+        }, 1000);
+
+        // =========================================================================
+        // 8. المساعد التنفيذي الذكي الشامل (Universal Autonomous AI Copilot)
+        // =========================================================================
+        function openUniversalAiModal() {
+            document.getElementById('universal-ai-modal').classList.remove('hidden');
+        }
+
+        function runUniversalAiPrompt(txt) {
+            document.getElementById('ai-command-input').value = txt;
+            executeUniversalAiInput();
+        }
+
+        function executeUniversalAiInput() {
+            const inp = document.getElementById('ai-command-input');
+            const raw = inp.value.trim();
+            if (!raw) return;
+            inp.value = '';
+            const logBox = document.getElementById('ai-execution-log');
+            const steps = raw.split(/\s+(?:و|ثم)\s+|,|،/).map(s => s.trim()).filter(Boolean);
+            const results = [];
+
+            steps.forEach(cmd => {
+                const lower = cmd.toLowerCase();
+                // 1. فتح مدينة محددة
+                const matchedCity = worldCities.find(c => cmd.includes(c.short) || lower.includes(c.id));
+                if (matchedCity && /(افتح|ادخل|انتقل|الذهاب|open|go)/i.test(cmd)) {
+                    if (!matchedCity.unlocked && !sandboxUnlocked) attemptUnlockCity(matchedCity.id);
+                    if (matchedCity.unlocked || sandboxUnlocked) {
+                        openCityWorkspace(matchedCity.id);
+                        results.push(`✅ تم الانتقال وفتح ${matchedCity.name}.`);
+                    } else {
+                        results.push(`⚠️ ميزانية الفتح غير كافية لـ ${matchedCity.short}.`);
+                    }
+                    return;
+                }
+
+                // 2. بناء أو تطوير مبنى في المدينة النشطة
+                if (/(ابن|بناء|تشييد|طور|تطوير|ترقية|build|upgrade)/i.test(cmd)) {
+                    const targetCity = matchedCity || getActiveCity();
+                    const bld = targetCity.buildings.find(b => cmd.includes('قلب') && b.code === 'BLD-04')
+                        || targetCity.buildings.find(b => cmd.includes('طوارئ') && b.code === 'BLD-02')
+                        || targetCity.buildings.find(b => cmd.includes('عناية') && b.code === 'BLD-03')
+                        || targetCity.buildings.find(b => cmd.includes('جراحة') && b.code === 'BLD-05')
+                        || targetCity.buildings.find(b => b.level === 0)
+                        || targetCity.buildings[0];
+                    if (bld) {
+                        buildOrUpgradeCityBuilding(targetCity.id, bld.code);
+                        results.push(`🏗️ تم تنفيذ التشييد/الترقية لـ (${bld.name}) في ${targetCity.short} إلى المستوى Lv.${bld.level}.`);
+                    }
+                    return;
+                }
+
+                // 3. توظيف أو تقليص أو إراحة كوادر
+                if (/(تعاقد|وظف|توظيف|كوادر|أطباء|hire)/i.test(cmd)) {
+                    const numMatch = cmd.match(/(\d+)/);
+                    const cnt = numMatch ? Math.min(10, Number(numMatch[1])) : 3;
+                    batchHireStaffForCity(cnt);
+                    results.push(`👨‍⚕️ تم التعاقد الفوري مع ${cnt} كوادر طبية في ${getActiveCity().short}.`);
+                    return;
+                }
+                if (/(انهاء|إنهاء|قلص|تقليص|فصل|terminate)/i.test(cmd)) {
+                    batchTerminateSurplusStaff(2);
+                    results.push(`🛑 تم تقليص 2 من العقود الفائضة لتوفير المصروفات.`);
+                    return;
+                }
+                if (/(اراحة|إراحة|استراحة|rest)/i.test(cmd)) {
+                    restAllStaffInCity();
+                    results.push(`☕ تم تجديد طاقة جميع الكوادر الطبية في ${getActiveCity().short} إلى 100%.`);
+                    return;
+                }
+
+                // 4. استقبال حالة طوارئ
+                if (/(حالة|طوارئ|روزن|تنتنالي|مريض|case|patient)/i.test(cmd)) {
+                    spawnClinicalCaseForActiveCity(false);
+                    results.push(`🚑 تم استقبال حالة طوارئ جديدة وفق بروتوكولات Rosen's & Tintinalli's.`);
+                    return;
+                }
+
+                // 5. تحسين تلقائي شامل
+                if (/(تحسين|شامل|optimize)/i.test(cmd)) {
+                    const c = getActiveCity();
+                    restAllStaffInCity();
+                    const nextB = c.buildings.find(b => b.level === 0) || c.buildings[0];
+                    if (nextB && c.budget >= nextB.cost) buildOrUpgradeCityBuilding(c.id, nextB.code);
+                    c.blood = 100; c.cssd = 100; c.o2 = 100;
+                    saveWorldState();
+                    updateCityHeaderAndSidebar();
+                    results.push(`⚡ تم تنفيذ التحسين الشامل (تعبئة الإمدادات + إراحة الكوادر + تطوير المرافق).`);
+                    return;
+                }
+
+                const g = getGlobalTotals();
+                results.push(`📊 ملخص المنظومة: ${g.unlockedCount} مدن نشطة، ${g.buildings} مبنى، ${g.beds} سرير، والخزينة العالمية ${formatUSD(g.budget)}.`);
+            });
+
+            logBox.innerHTML = `<div class="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 space-y-1">
+                <div class="font-black text-indigo-700 dark:text-indigo-300">الأمر: "${raw}"</div>
+                ${results.map(r => `<div>${r}</div>`).join('')}
+            </div>` + logBox.innerHTML;
+        }
+
+        // =========================================================================
+        // 9. مشهد الحرم الطبي ثلاثي الأبعاد الواقعي PBR وطوابق المباني الداخلية
+        // =========================================================================
+        let scene3D = null, camera3D = null, renderer3D = null;
+        let campusExteriorGroup = null, buildingInteriorGroup = null;
+        let interactiveBuildingGroups = [];
+        let interiorPatientMeshes = [];
+        let animAmbulances = [], animCars = [], animPedestrians = [];
+        let heliGroup3D = null, fountainRing3D = null;
+        let streetLampLights = [];
+        let ambientLight3D = null, sunLight3D = null;
+        let camRadius = 64, camTheta = 0.65, camPhi = 0.72;
+        let targetRadius = 64, targetTheta = 0.65, targetPhi = 0.72;
+        let isDragging = false, prevMouse = { x: 0, y: 0 };
+        let raycaster3D = null, pointer3D = null;
+        let hoveredMesh3D = null;
+        let inInteriorMode = false;
+        let activeInteriorBuilding = null;
+        let activeInteriorFloor = 1;
+        let animFrameId = null;
+
+        function makeCanvasTexture(type, c1, c2) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256; canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = c1;
+            ctx.fillRect(0, 0, 256, 256);
+
+            if (type === 'asphalt') {
+                for (let i = 0; i < 2400; i++) {
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.16)';
+                    ctx.fillRect((i * 73) % 256, (i * 137) % 256, 2, 2);
+                }
+            } else if (type === 'paver') {
+                ctx.strokeStyle = c2; ctx.lineWidth = 2;
+                for (let x = 0; x <= 256; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+                for (let y = 0; y <= 256; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+            } else if (type === 'facade') {
+                ctx.strokeStyle = c2; ctx.lineWidth = 3;
+                for (let x = 0; x <= 256; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+                for (let y = 0; y <= 256; y += 42) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(type === 'asphalt' ? 12 : 4, type === 'asphalt' ? 12 : 4);
+            return tex;
+        }
+
+        function createSignBoardMesh(text, yPos, zPos) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512; canvas.height = 96;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#0f294a';
+            ctx.fillRect(0, 0, 512, 96);
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 6;
+            ctx.strokeRect(4, 4, 504, 88);
+            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 26px Cairo, sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(text, 256, 48);
+            const tex = new THREE.CanvasTexture(canvas);
+            const m = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.72, 0.14), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 }));
+            m.position.set(0, yPos, zPos);
+            return m;
+        }
+
+        function createRealisticBuildingGroup(bInfo, cityArch) {
+            const grp = new THREE.Group();
+            grp.userData = { buildingCode: bInfo.code };
+
+            if (bInfo.level === 0) {
+                // أرض إنشائية مجهزة بسياج وونش بناء تفاعلي
+                const pad = new THREE.Mesh(
+                    new THREE.BoxGeometry(bInfo.w, 0.18, bInfo.d),
+                    new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.7, transparent: true, opacity: 0.35 })
+                );
+                pad.position.y = 0.09;
+                grp.add(pad);
+
+                const border = new THREE.Mesh(
+                    new THREE.BoxGeometry(bInfo.w + 0.3, 0.35, bInfo.d + 0.3),
+                    new THREE.MeshStandardMaterial({ color: 0xd97706, wireframe: true })
+                );
+                border.position.y = 0.18;
+                grp.add(border);
+
+                // ونش بناء مصغر
+                const craneMast = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.2, 0.28), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+                craneMast.position.set(0, 2.1, 0);
+                grp.add(craneMast);
+                const craneJib = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.22, 0.22), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+                craneJib.position.set(0.8, 4.1, 0);
+                grp.add(craneJib);
+
+                grp.position.set(bInfo.x, 0, bInfo.z);
+                return grp;
+            }
+
+            // مبنى مشيّد بتصميم معماري متدرج حسب المستوى والطراز
+            const totalH = bInfo.baseH + (bInfo.level - 1) * 0.85;
+            const wallTint = cityArch === 'makkah_heritage' ? 0xfef3c7 : cityArch === 'coastal_wave' ? 0xf0f9ff : 0xf8fafc;
+            const facadeTex = makeCanvasTexture('facade', '#ffffff', '#cbd5e1');
+
+            const stoneMat = new THREE.MeshStandardMaterial({ map: facadeTex, color: wallTint, roughness: 0.5, metalness: 0.12 });
+            const accentMat = new THREE.MeshStandardMaterial({ color: bInfo.color, roughness: 0.35, metalness: 0.25 });
+            const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.08, metalness: 0.9, transparent: true, opacity: 0.75 });
+            const mullionMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 });
+
+            // قاعدة حجرية (Podium)
+            const podiumH = 1.3;
+            const podium = new THREE.Mesh(new THREE.BoxGeometry(bInfo.w + 0.7, podiumH, bInfo.d + 0.7), stoneMat);
+            podium.position.y = podiumH / 2;
+            podium.castShadow = true; podium.receiveShadow = true;
+            grp.add(podium);
+
+            // الكتلة الرئيسية المتدرجة
+            const mainH = totalH * 0.62;
+            const mainBody = new THREE.Mesh(new THREE.BoxGeometry(bInfo.w, mainH, bInfo.d), stoneMat);
+            mainBody.position.y = podiumH + mainH / 2;
+            mainBody.castShadow = true; mainBody.receiveShadow = true;
+            grp.add(mainBody);
+
+            // طوابق علوية متدرجة
+            const upperH = totalH * 0.38;
+            const upperBody = new THREE.Mesh(new THREE.BoxGeometry(bInfo.w * 0.74, upperH, bInfo.d * 0.74), stoneMat);
+            upperBody.position.y = podiumH + mainH + upperH / 2;
+            upperBody.castShadow = true;
+            grp.add(upperBody);
+
+            // قبة معمارية أو تاج علوي
+            if (bInfo.shape === 'dome' || cityArch === 'makkah_heritage') {
+                const dome = new THREE.Mesh(
+                    new THREE.SphereGeometry(Math.min(bInfo.w, bInfo.d) * 0.32, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+                    glassMat
+                );
+                dome.position.y = podiumH + mainH + upperH;
+                grp.add(dome);
+            } else {
+                const crown = new THREE.Mesh(new THREE.BoxGeometry(bInfo.w * 0.78, 0.32, bInfo.d * 0.78), accentMat);
+                crown.position.y = podiumH + mainH + upperH + 0.16;
+                grp.add(crown);
+            }
+
+            // نوافذ زجاجية وأعمدة خارجية
+            const rows = Math.max(2, Math.floor(mainH / 1.5));
+            const cols = Math.max(3, Math.floor(bInfo.w / 1.6));
+            for (let r = 0; r < rows; r++) {
+                const wy = podiumH + 0.9 + r * (mainH / rows);
+                for (let c = 0; c < cols; c++) {
+                    const wx = -bInfo.w * 0.38 + (c / Math.max(1, cols - 1)) * (bInfo.w * 0.76);
+                    const win = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.72, 0.14), glassMat);
+                    win.position.set(wx, wy, bInfo.d / 2 + 0.04);
+                    grp.add(win);
+                }
+            }
+
+            [-1, 1].forEach(side => {
+                const colMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, mainH + podiumH, 0.32), mullionMat);
+                colMesh.position.set(side * (bInfo.w * 0.46), (mainH + podiumH) / 2, bInfo.d / 2 + 0.12);
+                grp.add(colMesh);
+            });
+
+            // مظلة مدخل بارزة ولوحة تعريفية
+            const canopy = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.24, 1.8), accentMat);
+            canopy.position.set(0, 1.8, bInfo.d / 2 + 0.9);
+            grp.add(canopy);
+
+            const sign = createSignBoardMesh(`${bInfo.name} • Lv.${bInfo.level}`, Math.min(totalH * 0.65, 3.8), bInfo.d / 2 + 0.15);
+            grp.add(sign);
+
+            grp.position.set(bInfo.x, 0, bInfo.z);
+            return grp;
+        }
+
+        function rebuildCity3DScene() {
+            const wrap = document.getElementById('city-3d-canvas-wrap');
+            if (!wrap || typeof THREE === 'undefined') return;
+            const w = wrap.clientWidth || 1000;
+            const h = wrap.clientHeight || 600;
+            const city = getActiveCity();
+
+            if (!renderer3D) {
+                raycaster3D = new THREE.Raycaster();
+                pointer3D = new THREE.Vector2();
+                scene3D = new THREE.Scene();
+                scene3D.background = new THREE.Color(0xdbeafe);
+
+                camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 450);
+                renderer3D = new THREE.WebGLRenderer({ antialias: true });
+                renderer3D.setSize(w, h);
+                renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer3D.shadowMap.enabled = true;
+                renderer3D.shadowMap.type = THREE.PCFSoftShadowMap;
+                wrap.appendChild(renderer3D.domElement);
+
+                ambientLight3D = new THREE.AmbientLight(0xffffff, 0.78);
+                scene3D.add(ambientLight3D);
+
+                sunLight3D = new THREE.DirectionalLight(0xfffbeb, 1.25);
+                sunLight3D.position.set(38, 58, 42);
+                sunLight3D.castShadow = true;
+                sunLight3D.shadow.mapSize.width = 2048;
+                sunLight3D.shadow.mapSize.height = 2048;
+                scene3D.add(sunLight3D);
+
+                campusExteriorGroup = new THREE.Group();
+                buildingInteriorGroup = new THREE.Group();
+                buildingInteriorGroup.visible = false;
+                scene3D.add(campusExteriorGroup);
+                scene3D.add(buildingInteriorGroup);
+
+                bind3DCanvasEvents(wrap);
+                start3DLoop();
+            }
+
+            while (campusExteriorGroup.children.length > 0) campusExteriorGroup.remove(campusExteriorGroup.children[0]);
+            interactiveBuildingGroups = [];
+            animAmbulances = [];
+            animCars = [];
+            animPedestrians = [];
+            streetLampLights = [];
+
+            // 1. الأرضية الخضراء والواجهة الساحلية (للمدن الساحلية)
+            const groundColor = city.archStyle === 'makkah_heritage' ? 0x86efac : 0x4ade80;
+            const ground = new THREE.Mesh(
+                new THREE.BoxGeometry(92, 0.4, 72),
+                new THREE.MeshStandardMaterial({ color: groundColor, roughness: 0.9 })
+            );
+            ground.position.y = -0.2;
+            ground.receiveShadow = true;
+            campusExteriorGroup.add(ground);
+
+            if (city.archStyle === 'coastal_wave') {
+                const sea = new THREE.Mesh(
+                    new THREE.BoxGeometry(92, 0.35, 16),
+                    new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.15, metalness: 0.8 })
+                );
+                sea.position.set(0, -0.15, 34);
+                campusExteriorGroup.add(sea);
+            }
+
+            // 2. شبكة طرق أسفلتية وأرصفة ودوار مركزي بنافورة مائية
+            const asphaltTex = makeCanvasTexture('asphalt', '#1e293b', '#0f172a');
+            const paverTex = makeCanvasTexture('paver', '#e2e8f0', '#94a3b8');
+            const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.85 });
+            const curbMat = new THREE.MeshStandardMaterial({ map: paverTex, roughness: 0.7 });
+
+            const roads = [
+                { x: 0, z: 5.5, w: 72, d: 3.2, h: true },
+                { x: 0, z: -6.5, w: 72, d: 3.0, h: true },
+                { x: 0, z: 16.5, w: 72, d: 2.8, h: true },
+                { x: -13.5, z: 0, w: 3.0, d: 38, h: false },
+                { x: 13.5, z: 0, w: 3.0, d: 38, h: false }
+            ];
+            roads.forEach(r => {
+                const curb = new THREE.Mesh(new THREE.BoxGeometry(r.w + 0.5, 0.12, r.d + 0.5), curbMat);
+                curb.position.set(r.x, 0.04, r.z);
+                campusExteriorGroup.add(curb);
+
+                const road = new THREE.Mesh(new THREE.BoxGeometry(r.w, 0.14, r.d), roadMat);
+                road.position.set(r.x, 0.05, r.z);
+                road.receiveShadow = true;
+                campusExteriorGroup.add(road);
+
+                for (let k = -10; k <= 10; k += 2) {
+                    const line = new THREE.Mesh(
+                        new THREE.BoxGeometry(r.h ? 1.4 : 0.16, 0.02, r.h ? 0.16 : 1.4),
+                        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+                    );
+                    line.position.set(r.h ? r.x + k * 2.6 : r.x, 0.13, r.h ? r.z : r.z + k * 1.6);
+                    campusExteriorGroup.add(line);
+                }
+            });
+
+            // دوار مركزي بنافورة مائية
+            const roundabout = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.22, 24), curbMat);
+            roundabout.position.set(0, 0.11, 5.5);
+            campusExteriorGroup.add(roundabout);
+
+            const water = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.25, 24), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.1, metalness: 0.85 }));
+            water.position.set(0, 0.14, 5.5);
+            campusExteriorGroup.add(water);
+
+            fountainRing3D = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.08, 10, 24), new THREE.MeshBasicMaterial({ color: 0xbae6fd }));
+            fountainRing3D.rotation.x = Math.PI / 2;
+            fountainRing3D.position.set(0, 1.1, 5.5);
+            campusExteriorGroup.add(fountainRing3D);
+
+            // 3. مواقف سيارات مظللة + أشجار ونخيل + أعمدة إنارة
+            const lot = new THREE.Mesh(new THREE.BoxGeometry(16, 0.16, 6.5), roadMat);
+            lot.position.set(0, 0.08, 21.5);
+            campusExteriorGroup.add(lot);
+            const lotCanopy = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.15, 2.4), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+            lotCanopy.position.set(0, 2.1, 21.5);
+            campusExteriorGroup.add(lotCanopy);
+
+            [[-28, 14], [-28, -15], [28, 14], [28, -15], [-6, -3], [6, -3], [-8, 12], [8, 12]].forEach(([tx, tz]) => {
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+                trunk.position.set(tx, 1.1, tz);
+                campusExteriorGroup.add(trunk);
+                const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 1), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+                crown.position.set(tx, 2.4, tz);
+                campusExteriorGroup.add(crown);
+            });
+
+            // 4. بناء جميع مباني وأراضي المدينة الـ 10
+            city.buildings.forEach(b => {
+                const bGrp = createRealisticBuildingGroup(b, city.archStyle);
+                campusExteriorGroup.add(bGrp);
+                interactiveBuildingGroups.push({ info: b, group: bGrp });
+            });
+
+            // 5. جسر زجاجي علوي + مهبط مروحيات + سيارات إسعاف ومركبات
+            const skyBridge = new THREE.Mesh(
+                new THREE.BoxGeometry(9.0, 0.9, 1.8),
+                new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
+            );
+            skyBridge.position.set(6.5, 3.6, -2);
+            campusExteriorGroup.add(skyBridge);
+
+            const mainBld = city.buildings[0];
+            const mainTopY = mainBld.baseH + (mainBld.level - 1) * 0.85 + 0.15;
+            const helipad = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.3, 28), new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide }));
+            helipad.rotation.x = -Math.PI / 2;
+            helipad.position.set(0, mainTopY, -2);
+            campusExteriorGroup.add(helipad);
+
+            heliGroup3D = new THREE.Group();
+            const hull = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 2.6), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+            heliGroup3D.add(hull);
+            const rotor = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.08, 0.22), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+            rotor.position.y = 0.45;
+            heliGroup3D.add(rotor);
+            heliGroup3D.userData = { rotor, baseY: mainTopY + 3.5 };
+            heliGroup3D.position.set(0, mainTopY + 3.5, -2);
+            campusExteriorGroup.add(heliGroup3D);
+
+            // سيارات إسعاف
+            [-24, 20].forEach((startX, idx) => {
+                const amb = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 2.1), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+                body.position.y = 0.45;
+                amb.add(body);
+                const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.2, 2.14), new THREE.MeshStandardMaterial({ color: idx === 0 ? 0xef4444 : 0x0284c7 }));
+                stripe.position.y = 0.42;
+                amb.add(stripe);
+                campusExteriorGroup.add(amb);
+                animAmbulances.push({ mesh: amb, x: startX, z: idx === 0 ? 5.5 : -6.5, dir: idx === 0 ? 1 : -1, speed: 0.08 });
+            });
+
+            update3DCameraPosition();
+        }
+
+        function update3DCameraPosition() {
+            if (!camera3D) return;
+            camera3D.position.set(
+                camRadius * Math.sin(camPhi) * Math.sin(camTheta),
+                camRadius * Math.cos(camPhi),
+                camRadius * Math.sin(camPhi) * Math.cos(camTheta)
+            );
+            camera3D.lookAt(0, 1.5, 0);
+        }
+
+        function resetCity3DCamera() {
+            if (inInteriorMode) exitBuildingInterior();
+            targetRadius = 64; targetTheta = 0.65; targetPhi = 0.72;
+        }
+
+        function focusCityBuilding(bCode) {
+            const city = getActiveCity();
+            const b = city.buildings.find(x => x.code === bCode);
+            if (!b) return;
+            if (inInteriorMode) exitBuildingInterior();
+            navigateCityTab('overview3d');
+            targetRadius = 26;
+            openBuilding3DCard(b);
+        }
+
+        function openBuilding3DCard(b) {
+            const city = getActiveCity();
+            const nextCost = Math.round(b.cost * (1 + b.level * 0.35));
+            document.getElementById('cbc-badge').textContent = `${b.code} • ${city.short}`;
+            document.getElementById('cbc-name').textContent = b.name;
+            document.getElementById('cbc-desc').textContent = b.desc;
+            document.getElementById('cbc-level').textContent = b.level > 0 ? `المستوى ${b.level} / 10` : 'أرض إنشائية متاحة';
+            document.getElementById('cbc-yield').textContent = `+${b.beds} سرير • +${formatUSD(b.income)}/دورة`;
+
+            const upgBtn = document.getElementById('cbc-build-upgrade-btn');
+            upgBtn.textContent = b.level >= 10
+                ? '🏆 الحد الأقصى للمبنى (Lv.10)'
+                : b.level === 0
+                ? `🏗️ تشييد المبنى الآن (${formatUSD(nextCost)})`
+                : `⬆️ ترقية المبنى إلى Lv.${b.level + 1} (${formatUSD(nextCost)})`;
+            upgBtn.onclick = () => buildOrUpgradeCityBuilding(city.id, b.code);
+
+            const enterBtn = document.getElementById('cbc-enter-interior-btn');
+            if (b.level > 0) {
+                enterBtn.classList.remove('hidden');
+                enterBtn.onclick = () => enterBuildingInterior(b);
+            } else {
+                enterBtn.classList.add('hidden');
+            }
+            document.getElementById('c3d-building-card').classList.remove('hidden');
+        }
+
+        function enterBuildingInterior(b) {
+            inInteriorMode = true;
+            activeInteriorBuilding = b;
+            campusExteriorGroup.visible = false;
+            buildingInteriorGroup.visible = true;
+            document.getElementById('c3d-building-card').classList.add('hidden');
+            document.getElementById('btn-exit-interior').classList.remove('hidden');
+            document.getElementById('c3d-interior-hud').classList.remove('hidden');
+            document.getElementById('cih-title').textContent = `🏢 ${b.name} (Lv.${b.level})`;
+            switchInteriorFloor(1);
+        }
+
+        function switchInteriorFloor(floorNum) {
+            activeInteriorFloor = floorNum;
+            [1, 2, 3].forEach(f => {
+                const btn = document.getElementById(`ifloor-btn-${f}`);
+                if (btn) btn.className = f === floorNum ? 'py-1 rounded-lg bg-sky-600 text-white text-[10px] font-extrabold' : 'py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-[10px] font-extrabold';
+            });
+
+            while (buildingInteriorGroup.children.length > 0) buildingInteriorGroup.remove(buildingInteriorGroup.children[0]);
+            interiorPatientMeshes = [];
+
+            const floorColors = { 1: 0xf1f5f9, 2: 0xe0f2fe, 3: 0xecfdf5 };
+            const plate = new THREE.Mesh(new THREE.BoxGeometry(32, 0.4, 24), new THREE.MeshStandardMaterial({ color: floorColors[floorNum] }));
+            plate.position.y = -0.2;
+            buildingInteriorGroup.add(plate);
+
+            // محطة تمريض دائرية
+            const desk = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 1.1, 24), new THREE.MeshStandardMaterial({ color: 0x0f294a }));
+            desk.position.set(0, 0.55, 0);
+            buildingInteriorGroup.add(desk);
+
+            // أسرّة ومرضى افتراضيين داخل الطابق
+            const city = getActiveCity();
+            const count = Math.min(16, Math.max(6, city.patients.length + 4));
+            for (let i = 0; i < count; i++) {
+                const r = Math.floor(i / 4);
+                const c = i % 4;
+                const bx = -10.5 + c * 7.0;
+                const bz = -7.5 + r * 5.0;
+                const patient = city.patients[i % Math.max(1, city.patients.length)];
+
+                const bedGrp = new THREE.Group();
+                const bed = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.2, 0.7, 1.4),
+                    new THREE.MeshStandardMaterial({ color: patient ? (patient.stabilized ? 0x10b981 : 0xef4444) : 0x94a3b8 })
+                );
+                bed.position.y = 0.35;
+                bedGrp.add(bed);
+
+                if (patient) {
+                    const beacon = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.28, 12, 12),
+                        new THREE.MeshBasicMaterial({ color: patient.stabilized ? 0x10b981 : 0xf43f5e })
+                    );
+                    beacon.position.y = 1.15;
+                    bedGrp.add(beacon);
+                    bedGrp.userData = { patientId: patient.id, patientTitle: patient.title };
+                }
+
+                bedGrp.position.set(bx, 0, bz);
+                buildingInteriorGroup.add(bedGrp);
+                if (patient) interiorPatientMeshes.push(bedGrp);
+            }
+            targetRadius = 28;
+        }
+
+        function exitBuildingInterior() {
+            inInteriorMode = false;
+            activeInteriorBuilding = null;
+            campusExteriorGroup.visible = true;
+            buildingInteriorGroup.visible = false;
+            document.getElementById('btn-exit-interior').classList.add('hidden');
+            document.getElementById('c3d-interior-hud').classList.add('hidden');
+            resetCity3DCamera();
+        }
+
+        function setCityMood(mood) {
+            if (!scene3D || !ambientLight3D || !sunLight3D) return;
+            if (mood === 'day') {
+                scene3D.background = new THREE.Color(0xdbeafe);
+                ambientLight3D.intensity = 0.85; sunLight3D.intensity = 1.25;
+            } else if (mood === 'sunset') {
+                scene3D.background = new THREE.Color(0xfed7aa);
+                ambientLight3D.intensity = 0.72; sunLight3D.color.setHex(0xf97316);
+            } else {
+                scene3D.background = new THREE.Color(0x060d1f);
+                ambientLight3D.intensity = 0.45; sunLight3D.intensity = 0.55;
+            }
+        }
+
+        function bind3DCanvasEvents(wrap) {
+            const dom = renderer3D.domElement;
+            dom.addEventListener('pointerdown', e => {
+                isDragging = true;
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('pointerup', () => { isDragging = false; });
+            dom.addEventListener('pointermove', e => {
+                const rect = dom.getBoundingClientRect();
+                pointer3D.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                pointer3D.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+                if (isDragging) {
+                    const dx = e.clientX - prevMouse.x;
+                    const dy = e.clientY - prevMouse.y;
+                    targetTheta -= dx * 0.007;
+                    targetPhi = Math.max(0.25, Math.min(1.38, targetPhi - dy * 0.007));
+                    camTheta = targetTheta; camPhi = targetPhi;
+                    prevMouse = { x: e.clientX, y: e.clientY };
+                    update3DCameraPosition();
+                }
+                handle3DHover();
+            });
+            dom.addEventListener('wheel', e => {
+                e.preventDefault();
+                targetRadius = Math.max(16, Math.min(95, targetRadius + e.deltaY * 0.03));
+                camRadius = targetRadius;
+                update3DCameraPosition();
+            }, { passive: false });
+            dom.addEventListener('click', () => {
+                if (!hoveredMesh3D) return;
+                if (hoveredMesh3D.userData?.buildingCode) {
+                    const b = getActiveCity().buildings.find(x => x.code === hoveredMesh3D.userData.buildingCode);
+                    if (b) openBuilding3DCard(b);
+                } else if (hoveredMesh3D.userData?.patientId) {
+                    openEmrModal(hoveredMesh3D.userData.patientId);
+                }
+            });
+        }
+
+        function handle3DHover() {
+            if (!raycaster3D || !camera3D) return;
+            raycaster3D.setFromCamera(pointer3D, camera3D);
+            const card = document.getElementById('c3d-hover-card');
+
+            if (!inInteriorMode) {
+                const hits = raycaster3D.intersectObjects(interactiveBuildingGroups.map(x => x.group), true);
+                if (hits.length > 0) {
+                    let obj = hits[0].object;
+                    while (obj && !obj.userData?.buildingCode) obj = obj.parent;
+                    if (obj?.userData?.buildingCode) {
+                        hoveredMesh3D = obj;
+                        const b = getActiveCity().buildings.find(x => x.code === obj.userData.buildingCode);
+                        if (b) {
+                            card.classList.remove('hidden');
+                            document.getElementById('c3d-hc-title').textContent = `${b.name} (${b.code})`;
+                            document.getElementById('c3d-hc-sub').textContent = b.level > 0 ? `المستوى Lv.${b.level} • السعة +${b.beds * b.level} سرير` : `أرض إنشائية جاهزة للبناء (${formatUSD(b.cost)})`;
+                            document.getElementById('c3d-hc-hint').textContent = b.level > 0 ? 'انقر للترقية أو الدخول إلى الطوابق' : 'انقر لتشييد المبنى الآن';
+                            return;
+                        }
+                    }
+                }
+            } else {
+                const hits = raycaster3D.intersectObjects(interiorPatientMeshes, true);
+                if (hits.length > 0) {
+                    let obj = hits[0].object;
+                    while (obj && !obj.userData?.patientId) obj = obj.parent;
+                    if (obj?.userData?.patientId) {
+                        hoveredMesh3D = obj;
+                        card.classList.remove('hidden');
+                        document.getElementById('c3d-hc-title').textContent = `🩺 ${obj.userData.patientId}`;
+                        document.getElementById('c3d-hc-sub').textContent = obj.userData.patientTitle;
+                        document.getElementById('c3d-hc-hint').textContent = 'انقر لفتح الملف الطبي الإلكتروني (EMR)';
+                        return;
+                    }
+                }
+            }
+            hoveredMesh3D = null;
+            card.classList.add('hidden');
+        }
+
+        function start3DLoop() {
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            function animate() {
+                animFrameId = requestAnimationFrame(animate);
+                if (!renderer3D || !scene3D || !camera3D) return;
+                camRadius += (targetRadius - camRadius) * 0.08;
+                camTheta += (targetTheta - camTheta) * 0.08;
+                camPhi += (targetPhi - camPhi) * 0.08;
+                update3DCameraPosition();
+
+                const t = performance.now() * 0.002;
+                if (fountainRing3D) {
+                    const s = 1 + Math.sin(t * 3) * 0.12;
+                    fountainRing3D.scale.set(s, s, 1);
+                }
+                if (heliGroup3D) {
+                    if (heliGroup3D.userData?.rotor) heliGroup3D.userData.rotor.rotation.y += 0.35;
+                    heliGroup3D.position.y = heliGroup3D.userData.baseY + Math.sin(t) * 0.6;
+                }
+                animAmbulances.forEach(a => {
+                    a.x += a.dir * a.speed;
+                    if (a.x > 32) a.x = -32;
+                    if (a.x < -32) a.x = 32;
+                    a.mesh.position.set(a.x, 0.14, a.z);
+                });
+                renderer3D.render(scene3D, camera3D);
+            }
+            animate();
+        }
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+        }
+
+        window.addEventListener('resize', () => {
+            const wrap = document.getElementById('city-3d-canvas-wrap');
+            if (wrap && renderer3D && camera3D && !document.getElementById('city-workspace-shell').classList.contains('hidden')) {
+                camera3D.aspect = (wrap.clientWidth || 1000) / (wrap.clientHeight || 600);
+                camera3D.updateProjectionMatrix();
+                renderer3D.setSize(wrap.clientWidth || 1000, wrap.clientHeight || 600);
+            }
+        });
+
+        window.addEventListener('load', () => {
+            initWorldState();
+            updateGlobalHeader();
+            renderPortalView();
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+        });
+    </script>
+</body>
+</html>
